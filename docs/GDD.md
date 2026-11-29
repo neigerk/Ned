@@ -349,6 +349,15 @@ Strength works like a faction's **bank account for war**. It grows over time and
 - Strength unlocks **troop types** (Proposal, above) and also **town goods**: some items are only sold in the market, or carried by tradesmen, once the faction passes a strength threshold (§5.4).
 - **[TBD]** Do a faction's own troops that survive and get out through the enemy's egress give back any strength to their faction? Proposal: no. They're spent, and the damage they deal to the enemy is the payoff.
 
+**Design intent (decided): factions should grow stronger as the game goes on**, so armies escalate over a run. The current tuning doesn't do this yet; it's tabled until tradesmen exist (Milestone 5), since they add strength and reputation between factions.
+
+> **Simulation findings** (`tests/sim_faction_economy.gd`: 300 runs × 80 waves of the real ledger rules, with a simplified battle model):
+> - With today's numbers, strength falls ~5% per wave. The first faction falls around wave 8–9, and 3 of 4 have fallen by wave 40. The lone survivor then compounds without limit.
+> - **Raising starting strength doesn't change the trend,** because growth and spending are both percentages of strength. Starting at 100 just means bigger early armies and the same decline.
+> - The main driver is the **escape spiral**: a faction that loses a battle loses the troops it paid for, every escaping enemy drains more strength, and each escape deepens its hatred, so it spends even more next time.
+> - Levers that helped in the simulation: escapes draining less strength, and factions spending less when they're weak. A soft cap on growth also helped, but it conflicts with the intent above.
+> - Re-run the simulation after adding tradesmen to see where the economy lands.
+
 **Emergent dynamics (worth noticing)**
 - Hatred drains a faction. Two bitter rivals bleed each other dry, and factions at peace build up strength.
 - **Random wave pairing (§6.1)** keeps this from spiraling. Rivals don't meet every wave, so they get time to recover while fighting less-hated opponents or sitting out.
@@ -665,8 +674,8 @@ Every common material is sold by **two factions**, and every faction sells **two
 **Specialty materials:** each faction also makes one material nobody else sells. They're needed for advanced buildings and upgrades. Early game stays flexible, while late game still pulls Ned toward particular factions.
 - **Decided:** a specialty material is only for sale once the faction is **strong enough** (a strength threshold, §7.2) **and** Ned's **reputation** with it is **high enough**. Ned has to keep a faction both prosperous and friendly to get its best goods.
 - **(Proposal) The four specialties:** Human Cloth, Elvenwood, Dwarven Steel, Orcish Hide.
-- **(Proposal) "High reputation" means the Friendly tier (≥ 25, §8.2)** to buy specialties at all, and Allied gets a better price.
-- **(Proposal) Tradesmen carry specialties once the strength threshold is met,** whatever Ned's reputation. Killing one is therefore a way to get a specialty without the reputation. It's costly, since killing tradesmen hurts reputation a lot (§8.3), but it's an option for a desperate necromancer.
+- **Decided:** "high reputation" means the **Friendly tier (≥ 25, §8.2)** to buy specialties at all, and **Allied** gets a better price.
+- **Decided:** tradesmen carry specialties once the strength threshold is met, whatever Ned's reputation. Killing one is therefore a way to get a specialty without the reputation. It's costly, since killing tradesmen hurts reputation a lot (§8.3), but it's an option for a desperate necromancer.
 
 ### 12.3 Automation
 
@@ -847,7 +856,7 @@ Grouped by how much they affect the rest of the design.
 **Resolved in v0.6:** all Bone Renovation rules (stages, skipped repair when souls run out, no souls spent at full health, a bony house costs reputation, separate from tiers, Dark Manor needs all four); each faction has a specialty material that needs both strength and high reputation; house repairs can use wood or thatch, with thatch repairing half as much.
 
 **High impact**
-1. Spend-share curve: how reputation maps to the share of strength spent (§7.2).
+1. Spend-share curve and strength growth: factions currently decline over time instead of scaling up (§7.2). **Tabled until tradesmen (Milestone 5).**
 2. Faction destruction threshold (§7.3).
 3. Do neutral troops attack undead they come across (§10.6)?
 4. Can hostile factions send forces outside the normal two-faction pairing (§6.1)?
@@ -867,7 +876,7 @@ Grouped by how much they affect the rest of the design.
 16. Disdain values for Humans, Elves and Orcs (§8.3).
 17. Almanac: free point-buy, or Winter page choices (§13.3)?
 18. House repair amounts (§5.5). Proposal: 2 material per repair; wood restores 100 HP, thatch 50 HP.
-19. Reputation tier needed for specialty materials (§12.2). Proposal: Friendly to buy, Allied for a discount.
+19. (Resolved: specialty materials need Friendly to buy, with an Allied discount; tradesmen carry them regardless of reputation.)
 
 **Low impact / later**
 20. Active pause for spells (§15.2)?
@@ -973,7 +982,25 @@ Decisions made while building it (all tunable in `data/`):
 - Trampling damages crops, bones drop on tiles, wave end detection.
 - Ned can take damage; the house can take damage; lose condition.
 
-### Milestone 2: Town & Reputation
+### Milestone 2: Town & Reputation ✅ Done (2026-11-28)
+
+Decisions made while building it (all tunable in `data/game_config.tres` and the faction/unit/item files):
+- **All four factions field troops now** (pulled forward from Milestone 5): Elf Wardens (fast, fragile) and Dwarf Axemen (slow, tough) join Human Militia and Orc Grunts. Troop strength costs: Militia 2, Warden 2, Grunt 3, Axeman 3.
+- **Tradesmen and citizens stay in Milestone 5.** To stop faction-to-faction reputation from only ever going down, grudges drift 5% back toward their starting values after each wave (§8.4).
+- **Wave pairing:** weight = 1 + (mutual hatred / 20), so starting rivals (-40) are twice as likely as other pairs (-10). The first wave is always Humans vs Orcs.
+- **Spending:** share = 10% at 0 reputation, rising to 50% at -100, falling to 0% at +50. A faction that wants to fight always sends at least one troop. Capped at 15 per side.
+- **Escapes:** each troop that leaves through a faction's road costs that faction its strength cost and 2 reputation toward the attacker.
+- **Destruction:** a faction falls when its strength drops below one troop's cost. Its road is labelled "RUINS" and its market closes.
+- **Prices by standing:** buy ×0.8 Allied, ×0.9 Friendly, ×1.0 Neutral, ×1.25 Wary. Sell ×1.2 / ×1.1 / ×1.0 / ×0.85. A town pays 60% for crops it grows itself.
+- **Donations:** +1 reputation per 5 gold of value (half for goods the town makes), +0.5 strength per gold, and the town's rival loses half the reputation gained. Towns refuse bones.
+- **Selling:** +1 reputation per 20 gold earned.
+- **Hostile behavior:** Hostile troops (red plume) target Ned when he's within aggression range and raid the house for 5 seconds before marching on. Bypasses the usual collateral-only damage.
+- **Repairs:** fields restore fully for 10 energy; the house takes 2 wood (+100 HP) or 2 thatch (+50 HP). Ned repairs the house from its front door.
+- **UI pass:** the HUD is now `scenes/ui/hud.tscn` with a shared `ui/theme.tres`. New scenes: tile hover popup, town screen (town picker + Buy / Sell / Donate / Rumors tabs), factions panel (F).
+- **Starting gold** raised from 0 to 15.
+- **Walkable area:** units may only walk on the field and the four roads. Troops always march onto the field before heading for a neighbouring faction's road; before this fix, they cut across the open ground at the corners.
+
+Original scope:
 - Town screen: buy, sell, donate, rumors.
 - Faction strength: compounding growth, spending based on reputation, troop costs, egress effects.
 - Ned's reputation + Hostile behavior.

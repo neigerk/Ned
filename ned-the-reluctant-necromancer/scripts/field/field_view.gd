@@ -20,6 +20,7 @@ var _hover: Node3D
 var _selection: Node3D
 var _house: Node3D
 var _house_tween: Tween
+var _road_labels: Dictionary[StringName, Label3D] = {}
 var _last_house_hp := 0.0
 
 
@@ -118,6 +119,19 @@ func _build_roads() -> void:
 		label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		label.position = dir3 * (half_extent + road_length + 0.6) + Vector3(0, 1.2, 0)
 		add_child(label)
+		_road_labels[faction.id] = label
+		if not _run.ledger.is_alive(faction.id):
+			mark_ruins(faction.id)
+
+
+## A fallen faction's road leads only to ruins now (GDD §7.3).
+func mark_ruins(faction_id: StringName) -> void:
+	var label: Label3D = _road_labels.get(faction_id)
+	if label == null:
+		return
+	label.text = "%s (RUINS)" % _run.factions[faction_id].display_name.to_upper()
+	label.modulate = Color(0.6, 0.6, 0.6)
+	label.outline_modulate = Color(0.15, 0.15, 0.15)
 
 
 func _build_tiles() -> void:

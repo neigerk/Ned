@@ -62,6 +62,44 @@ func edge_point(direction: Vector2i, lateral := 0.0) -> Vector3:
 	return _dir3(direction) * (half_extent() - 0.6) + _side(direction) * lateral
 
 
+func is_on_field(point: Vector3) -> bool:
+	var half := half_extent()
+	return absf(point.x) <= half and absf(point.z) <= half
+
+
+## True if a unit may stand here: on the field or on one of the four roads (not the open
+## ground beyond the field's corners).
+func is_walkable_point(point: Vector3, tolerance := 0.05) -> bool:
+	var half := half_extent() + tolerance
+	if absf(point.x) <= half and absf(point.z) <= half:
+		return true
+	var road_half_width := TILE_SIZE / 2.0 + tolerance
+	var road_end := half_extent() + ROAD_LENGTH + tolerance
+	# The roads run along the middle column (north/south) and the middle row (east/west).
+	if absf(point.x) <= road_half_width and absf(point.z) <= road_end:
+		return true
+	return absf(point.z) <= road_half_width and absf(point.x) <= road_end
+
+
+## Moves a point that has strayed off the walkable area back to the nearest walkable spot.
+func constrain_to_walkable_area(point: Vector3) -> Vector3:
+	if is_walkable_point(point):
+		return point
+	var half := half_extent()
+	var road_half_width := TILE_SIZE / 2.0
+	var road_end := half + ROAD_LENGTH
+	var candidates: Array[Vector3] = [
+		Vector3(clampf(point.x, -half, half), point.y, clampf(point.z, -half, half)),
+		Vector3(clampf(point.x, -road_half_width, road_half_width), point.y, clampf(point.z, -road_end, road_end)),
+		Vector3(clampf(point.x, -road_end, road_end), point.y, clampf(point.z, -road_half_width, road_half_width)),
+	]
+	var best := candidates[0]
+	for candidate in candidates:
+		if candidate.distance_squared_to(point) < best.distance_squared_to(point):
+			best = candidate
+	return best
+
+
 ## Distance from a point to the nearest blocked tile's footprint (0 if inside one).
 func distance_to_obstacle(point: Vector3) -> float:
 	var best := INF
@@ -105,8 +143,11 @@ func find_path(from: Vector3, to: Vector3, radius := 0.4) -> PackedVector3Array:
 	return result
 
 
-## True if a mover of `radius` can travel in a straight line from a to b without touching an obstacle.
+## True if a mover of `radius` can travel in a straight line from a to b without touching an
+## obstacle or leaving the walkable area (e.g. cutting across the open corner between two roads).
 func has_line_of_sight(a: Vector3, b: Vector3, radius := 0.4) -> bool:
+	if not _segment_stays_walkable(a, b):
+		return false
 	var half := TILE_SIZE / 2.0 + radius - LOS_EPSILON
 	for coords in _blocked:
 		var center := tile_to_world(coords)
@@ -141,6 +182,15 @@ func constrain_to_field(point: Vector3, radius: float) -> Vector3:
 
 
 # --- Internals -------------------------------------------------------------
+
+## Samples the segment every half unit; the walkable area is a plus shape, so this is plenty.
+func _segment_stays_walkable(a: Vector3, b: Vector3) -> bool:
+	var steps := maxi(1, ceili(a.distance_to(b) / 0.5))
+	for i in steps + 1:
+		if not is_walkable_point(a.lerp(b, float(i) / steps)):
+			return false
+	return true
+
 
 func _clamp_tile(coords: Vector2i) -> Vector2i:
 	return Vector2i(clampi(coords.x, 0, field.size - 1), clampi(coords.y, 0, field.size - 1))

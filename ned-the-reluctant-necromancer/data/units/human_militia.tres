@@ -6,6 +6,7 @@
 script = ExtResource("1_unit")
 id = &"human_militia"
 display_name = "Human Militia"
+strength_cost = 2.0
 max_hp = 30.0
 damage = 6.0
 attack_range = 0.5

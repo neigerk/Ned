@@ -4,6 +4,9 @@ extends Resource
 
 @export var id: StringName
 @export var display_name: String
+## Faction strength spent to field one of these (GDD §7.2). When a faction can't afford even
+## its cheapest troop, it's destroyed (§7.3).
+@export var strength_cost: float = 2.0
 
 @export_group("Combat")
 @export var max_hp: float = 30.0

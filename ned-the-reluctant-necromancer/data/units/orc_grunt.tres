@@ -6,6 +6,7 @@
 script = ExtResource("1_unit")
 id = &"orc_grunt"
 display_name = "Orc Grunt"
+strength_cost = 3.0
 max_hp = 40.0
 damage = 7.0
 attack_range = 0.5

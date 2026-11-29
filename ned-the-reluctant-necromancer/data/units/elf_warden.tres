@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unit_data.gd" id="1_unit"]
+
+[resource]
+script = ExtResource("1_unit")
+id = &"elf_warden"
+display_name = "Elf Warden"
+strength_cost = 2.0
+max_hp = 28.0
+damage = 7.0
+attack_range = 0.5
+attack_cooldown = 1.0
+aggro_range = 6.0
+move_speed = 3.6
+radius = 0.33
+trample_dps = 1.2
+combat_crop_damage = 1.5
+bone_item = &"elf_bones"
+bone_count = 2
+head_color = Color(0.95, 0.85, 0.72, 1)
+body_scale = 0.95

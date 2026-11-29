@@ -1,0 +1,406 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1_hud"]
+[ext_resource type="Theme" path="res://ui/theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://scenes/ui/tile_popup.tscn" id="3_popup"]
+[ext_resource type="PackedScene" path="res://scenes/ui/town_screen.tscn" id="4_town"]
+[ext_resource type="PackedScene" path="res://scenes/ui/factions_panel.tscn" id="5_factions"]
+
+[sub_resource type="StyleBoxFlat" id="Style_ned_fill"]
+bg_color = Color(0.85, 0.3, 0.25, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="Style_house_fill"]
+bg_color = Color(0.7, 0.5, 0.3, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[node name="HUD" type="CanvasLayer"]
+script = ExtResource("1_hud")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("2_theme")
+
+[node name="StatusPanel" type="PanelContainer" parent="Root"]
+layout_mode = 1
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 16.0
+offset_bottom = 16.0
+
+[node name="VBox" type="VBoxContainer" parent="Root/StatusPanel"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="SeasonLabel" type="Label" parent="Root/StatusPanel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Spring · Year 1"
+
+[node name="PhaseLabel" type="Label" parent="Root/StatusPanel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.66, 0.58, 1)
+theme_override_font_sizes/font_size = 14
+text = "Plan the season's work"
+
+[node name="Bars" type="GridContainer" parent="Root/StatusPanel/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 4
+columns = 3
+
+[node name="EnergyName" type="Label" parent="Root/StatusPanel/VBox/Bars"]
+layout_mode = 2
+text = "Energy"
+
+[node name="EnergyBar" type="ProgressBar" parent="Root/StatusPanel/VBox/Bars"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+show_percentage = false
+
+[node name="EnergyValue" type="Label" parent="Root/StatusPanel/VBox/Bars"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "30 / 30"
+
+[node name="NedName" type="Label" parent="Root/StatusPanel/VBox/Bars"]
+layout_mode = 2
+text = "Ned"
+
+[node name="NedBar" type="ProgressBar" parent="Root/StatusPanel/VBox/Bars"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/fill = SubResource("Style_ned_fill")
+show_percentage = false
+
+[node name="NedValue" type="Label" parent="Root/StatusPanel/VBox/Bars"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "100 / 100"
+
+[node name="HouseName" type="Label" parent="Root/StatusPanel/VBox/Bars"]
+layout_mode = 2
+text = "House"
+
+[node name="HouseBar" type="ProgressBar" parent="Root/StatusPanel/VBox/Bars"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/fill = SubResource("Style_house_fill")
+show_percentage = false
+
+[node name="HouseValue" type="Label" parent="Root/StatusPanel/VBox/Bars"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "500 / 500"
+
+[node name="GoldLabel" type="Label" parent="Root/StatusPanel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Gold: 0"
+
+[node name="RumorLabel" type="Label" parent="Root/StatusPanel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(280, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.66, 0.58, 1)
+theme_override_font_sizes/font_size = 14
+text = "Next wave: unknown"
+autowrap_mode = 3
+
+[node name="Separator" type="HSeparator" parent="Root/StatusPanel/VBox"]
+layout_mode = 2
+
+[node name="SeedsTitle" type="Label" parent="Root/StatusPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Seeds"
+
+[node name="SeedList" type="Label" parent="Root/StatusPanel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.66, 0.58, 1)
+theme_override_font_sizes/font_size = 14
+
+[node name="HarvestTitle" type="Label" parent="Root/StatusPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Harvested"
+
+[node name="HarvestList" type="Label" parent="Root/StatusPanel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.66, 0.58, 1)
+theme_override_font_sizes/font_size = 14
+
+[node name="MaterialsTitle" type="Label" parent="Root/StatusPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Materials"
+
+[node name="MaterialList" type="Label" parent="Root/StatusPanel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.66, 0.58, 1)
+theme_override_font_sizes/font_size = 14
+
+[node name="ActionPanel" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -16.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="VBox" type="VBoxContainer" parent="Root/ActionPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TileTitle" type="Label" parent="Root/ActionPanel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "No tile selected"
+
+[node name="Actions" type="HBoxContainer" parent="Root/ActionPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TillButton" type="Button" parent="Root/ActionPanel/VBox/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Till (10)"
+
+[node name="SowButton" type="Button" parent="Root/ActionPanel/VBox/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Sow (10)"
+
+[node name="OptionPicker" type="OptionButton" parent="Root/ActionPanel/VBox/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
+focus_mode = 0
+
+[node name="HarvestButton" type="Button" parent="Root/ActionPanel/VBox/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Harvest (10)"
+
+[node name="RepairButton" type="Button" parent="Root/ActionPanel/VBox/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Repair (10)"
+
+[node name="SideButtons" type="VBoxContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -16.0
+offset_top = -16.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_constants/separation = 8
+
+[node name="FactionsButton" type="Button" parent="Root/SideButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Factions (F)"
+
+[node name="TownButton" type="Button" parent="Root/SideButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Go to Town (10)"
+
+[node name="EndSeasonButton" type="Button" parent="Root/SideButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 60)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 20
+text = "End Season"
+
+[node name="HelpLabel" type="Label" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = 16.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(0.7, 0.66, 0.58, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 13
+text = "WASD / Arrows: move Ned
+Left-click: select tile   Right-click: walk
+1 Till   2 Sow   3 Harvest   4 Repair
+T: town   F: factions   Esc: deselect
+Enter: End Season   Tab: speed   P: pause"
+horizontal_alignment = 2
+
+[node name="FactionsPanel" parent="Root" instance=ExtResource("5_factions")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="MessageLabel" type="Label" parent="Root"]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_top = 20.0
+offset_bottom = 20.0
+grow_horizontal = 2
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+
+[node name="Banner" type="VBoxContainer" parent="Root"]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.16
+anchor_right = 0.5
+anchor_bottom = 0.16
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="BannerTitle" type="Label" parent="Root/Banner"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 60
+horizontal_alignment = 1
+
+[node name="BannerSubtitle" type="Label" parent="Root/Banner"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+
+[node name="TilePopup" parent="Root" instance=ExtResource("3_popup")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="TownScreen" parent="Root" instance=ExtResource("4_town")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="RunOver" type="Control" parent="Root"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="Root/RunOver"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="Panel" type="PanelContainer" parent="Root/RunOver"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.45
+anchor_right = 0.5
+anchor_bottom = 0.45
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="Root/RunOver/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="RunOverTitle" type="Label" parent="Root/RunOver/Panel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 44
+text = "Game Over"
+horizontal_alignment = 1
+
+[node name="RunOverReason" type="Label" parent="Root/RunOver/Panel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(460, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="RunOverStats" type="Label" parent="Root/RunOver/Panel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(460, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.66, 0.58, 1)
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="RunOverHint" type="Label" parent="Root/RunOver/Panel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.66, 0.58, 1)
+theme_override_font_sizes/font_size = 13
+text = "(The Tome will remember what Ned learned... once it exists. Milestone 4.)"
+horizontal_alignment = 1
+
+[node name="RetryButton" type="Button" parent="Root/RunOver/Panel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 20
+text = "Try Again"

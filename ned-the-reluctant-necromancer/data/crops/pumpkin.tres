@@ -11,3 +11,4 @@ growth_stages = 3
 sell_value = 15
 max_hp = 20
 color = Color(0.95, 0.55, 0.1, 1)
+seed_price = 5
