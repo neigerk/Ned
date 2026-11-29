@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CropData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/crop_data.gd" id="1_crop"]
+
+[resource]
+script = ExtResource("1_crop")
+id = &"moonmelon"
+display_name = "Moonmelon"
+plant_season = 1
+growth_stages = 4
+sell_value = 22
+max_hp = 15
+color = Color(0.7, 0.85, 0.95, 1)

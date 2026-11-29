@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CropData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/crop_data.gd" id="1_crop"]
+
+[resource]
+script = ExtResource("1_crop")
+id = &"winter_kale"
+display_name = "Winter Kale"
+plant_season = 3
+growth_stages = 2
+sell_value = 4
+max_hp = 25
+color = Color(0.35, 0.55, 0.45, 1)

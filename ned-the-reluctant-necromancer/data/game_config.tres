@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="GameConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/game_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+field_size = 7
+starting_tilled = Array[Vector2i]([Vector2i(2, 4), Vector2i(4, 4)])
+ned_start_tile = Vector2i(3, 4)
+max_energy = 30
+till_cost = 10
+sow_cost = 10
+harvest_cost = 10
+starting_gold = 0
+starting_seeds = Dictionary[StringName, int]({
+&"carrot": 2,
+&"potato": 4,
+&"pumpkin": 2,
+&"stonecap": 2,
+&"wheat": 2
+})

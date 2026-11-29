@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CropData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/crop_data.gd" id="1_crop"]
+
+[resource]
+script = ExtResource("1_crop")
+id = &"fire_pepper"
+display_name = "Fire Pepper"
+plant_season = 1
+growth_stages = 2
+sell_value = 7
+max_hp = 15
+color = Color(0.9, 0.15, 0.1, 1)

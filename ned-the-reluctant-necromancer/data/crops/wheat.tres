@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CropData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/crop_data.gd" id="1_crop"]
+
+[resource]
+script = ExtResource("1_crop")
+id = &"wheat"
+display_name = "Wheat"
+plant_season = 1
+growth_stages = 3
+sell_value = 9
+max_hp = 15
+color = Color(0.93, 0.8, 0.35, 1)

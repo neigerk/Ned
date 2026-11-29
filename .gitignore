@@ -1,0 +1,35 @@
+# --- Godot engine executables (downloaded separately, ~180 MB) ---
+/Godot_*.exe
+/Godot_*/
+
+# --- Godot generated files (also covered by the project's own .gitignore) ---
+.godot/
+*.translation
+/ned-the-reluctant-necromancer/android/
+
+# --- Exported game builds ---
+/builds/
+/exports/
+*.pck
+*.zip
+
+# --- Blender backup and autosave files (.blend files themselves ARE committed) ---
+*.blend1
+*.blend2
+*.blend@
+
+# --- Local Claude Code settings (shared settings in .claude/settings.json are committed) ---
+.claude/settings.local.json
+
+# --- OS and editor clutter ---
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+*.tmp
+*.bak
+*~
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CropData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/crop_data.gd" id="1_crop"]
+
+[resource]
+script = ExtResource("1_crop")
+id = &"pumpkin"
+display_name = "Pumpkin"
+plant_season = 2
+growth_stages = 3
+sell_value = 15
+max_hp = 10
+color = Color(0.95, 0.55, 0.1, 1)
