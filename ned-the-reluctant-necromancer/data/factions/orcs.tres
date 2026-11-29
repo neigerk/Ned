@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="FactionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/faction_data.gd" id="1_faction"]
+[ext_resource type="Resource" path="res://data/units/orc_grunt.tres" id="2_troop"]
+
+[resource]
+script = ExtResource("1_faction")
+id = &"orcs"
+display_name = "Orcs"
+direction = Vector2i(0, 1)
+color = Color(0.8, 0.6, 0.2, 1)
+troop = ExtResource("2_troop")

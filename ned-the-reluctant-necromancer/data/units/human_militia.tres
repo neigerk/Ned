@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unit_data.gd" id="1_unit"]
+
+[resource]
+script = ExtResource("1_unit")
+id = &"human_militia"
+display_name = "Human Militia"
+max_hp = 30.0
+damage = 6.0
+attack_range = 0.5
+attack_cooldown = 1.0
+aggro_range = 6.0
+move_speed = 3.2
+radius = 0.35
+trample_dps = 1.5
+combat_crop_damage = 1.5
+bone_item = &"human_bones"
+bone_count = 2
+head_color = Color(0.93, 0.75, 0.6, 1)
+body_scale = 1.0

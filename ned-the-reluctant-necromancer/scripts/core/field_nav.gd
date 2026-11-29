@@ -1,0 +1,184 @@
+class_name FieldNav
+extends RefCounted
+## Field geometry and navigation, shared by Ned and the troops:
+## tile <-> world conversion, faction road points, A* routes around blocked tiles (smoothed into
+## straight lines wherever there's a clear line of sight), and keeping movers out of obstacles.
+## Pure math on the FieldModel, no nodes, so it's testable headless.
+
+## World size of one tile. Ned is about 1.4 units tall.
+const TILE_SIZE := 4.0
+## Length of each faction's road beyond the field edge.
+const ROAD_LENGTH := 6.0
+## Shrinks obstacles slightly for line-of-sight checks, so a mover pressed against a wall
+## (pushed out to exactly the boundary) can still see along it.
+const LOS_EPSILON := 0.05
+
+var field: FieldModel
+var _astar := AStarGrid2D.new()
+var _blocked: Array[Vector2i] = []
+
+
+func _init(field_model: FieldModel) -> void:
+	field = field_model
+	_astar.region = Rect2i(0, 0, field.size, field.size)
+	_astar.cell_size = Vector2.ONE
+	_astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	_astar.update()
+	# Only the house blocks movement for now. Structures (Milestone 5) will join this list.
+	for tile in field.all_tiles():
+		if tile.state == TileModel.State.HOUSE:
+			_blocked.append(tile.coords)
+			_astar.set_point_solid(tile.coords)
+
+
+# --- Geometry --------------------------------------------------------------
+
+func half_extent() -> float:
+	return field.size * TILE_SIZE / 2.0
+
+
+func tile_to_world(coords: Vector2i) -> Vector3:
+	var half := (field.size - 1) / 2.0
+	return Vector3((coords.x - half) * TILE_SIZE, 0.0, (coords.y - half) * TILE_SIZE)
+
+
+func world_to_tile(point: Vector3) -> Vector2i:
+	var half := field.size / 2.0
+	return Vector2i(floori(point.x / TILE_SIZE + half), floori(point.z / TILE_SIZE + half))
+
+
+func is_tile_blocked(coords: Vector2i) -> bool:
+	return coords in _blocked
+
+
+## Far end of a faction's road, where its units enter and enemy units leave.
+## `lateral` shifts sideways across the road (the road is one tile wide).
+func ingress_point(direction: Vector2i, lateral := 0.0) -> Vector3:
+	return _dir3(direction) * (half_extent() + ROAD_LENGTH - 0.5) + _side(direction) * lateral
+
+
+## Just inside the field edge where a faction's road meets it.
+func edge_point(direction: Vector2i, lateral := 0.0) -> Vector3:
+	return _dir3(direction) * (half_extent() - 0.6) + _side(direction) * lateral
+
+
+## Distance from a point to the nearest blocked tile's footprint (0 if inside one).
+func distance_to_obstacle(point: Vector3) -> float:
+	var best := INF
+	var half := TILE_SIZE / 2.0
+	for coords in _blocked:
+		var center := tile_to_world(coords)
+		var dx := maxf(absf(point.x - center.x) - half, 0.0)
+		var dz := maxf(absf(point.z - center.z) - half, 0.0)
+		best = minf(best, sqrt(dx * dx + dz * dz))
+	return best
+
+
+# --- Pathfinding -----------------------------------------------------------
+
+## A walkable route from `from` to `to` (world points), around blocked tiles and smoothed into
+## straight segments. Excludes `from` itself, so a mover never backtracks to its own tile center.
+## Points outside the field (on the roads) work too. Returns [] if `to` is unreachable.
+func find_path(from: Vector3, to: Vector3, radius := 0.4) -> PackedVector3Array:
+	var start := _clamp_tile(world_to_tile(from))
+	var goal := _clamp_tile(world_to_tile(to))
+	if _astar.is_point_solid(goal):
+		return PackedVector3Array()
+	if _astar.is_point_solid(start):
+		start = _nearest_open(start)
+	var ids := _astar.get_id_path(start, goal)
+	if ids.is_empty():
+		return PackedVector3Array()
+	var raw: Array[Vector3] = [from]
+	for i in range(1, ids.size() - 1):
+		raw.append(tile_to_world(ids[i]))
+	raw.append(to)
+	# String-pulling: from each point, jump to the farthest later point in plain sight.
+	var result := PackedVector3Array()
+	var i := 0
+	while i < raw.size() - 1:
+		var j := raw.size() - 1
+		while j > i + 1 and not has_line_of_sight(raw[i], raw[j], radius):
+			j -= 1
+		result.append(raw[j])
+		i = j
+	return result
+
+
+## True if a mover of `radius` can travel in a straight line from a to b without touching an obstacle.
+func has_line_of_sight(a: Vector3, b: Vector3, radius := 0.4) -> bool:
+	var half := TILE_SIZE / 2.0 + radius - LOS_EPSILON
+	for coords in _blocked:
+		var center := tile_to_world(coords)
+		if _segment_hits_square(Vector2(a.x, a.z), Vector2(b.x, b.z), Vector2(center.x, center.z), half):
+			return false
+	return true
+
+
+# --- Keeping movers in valid places ---------------------------------------
+
+## Pushes a mover of `radius` out of any blocked tile it overlaps (along the shortest way out).
+func push_out_of_obstacles(point: Vector3, radius: float) -> Vector3:
+	var result := point
+	var block := TILE_SIZE / 2.0 + radius
+	for coords in _blocked:
+		var center := tile_to_world(coords)
+		var dx := result.x - center.x
+		var dz := result.z - center.z
+		if absf(dx) < block and absf(dz) < block:
+			if block - absf(dx) < block - absf(dz):
+				result.x = center.x + signf(dx if dx != 0.0 else 1.0) * block
+			else:
+				result.z = center.z + signf(dz if dz != 0.0 else 1.0) * block
+	return result
+
+
+## Keeps a mover inside the field and out of obstacles. Used for Ned's free movement.
+func constrain_to_field(point: Vector3, radius: float) -> Vector3:
+	var limit := half_extent() - radius
+	var clamped := Vector3(clampf(point.x, -limit, limit), point.y, clampf(point.z, -limit, limit))
+	return push_out_of_obstacles(clamped, radius)
+
+
+# --- Internals -------------------------------------------------------------
+
+func _clamp_tile(coords: Vector2i) -> Vector2i:
+	return Vector2i(clampi(coords.x, 0, field.size - 1), clampi(coords.y, 0, field.size - 1))
+
+
+func _nearest_open(coords: Vector2i) -> Vector2i:
+	for offset in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0),
+			Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
+		var candidate: Vector2i = coords + offset
+		if field.in_bounds(candidate) and not _astar.is_point_solid(candidate):
+			return candidate
+	return coords
+
+
+func _dir3(direction: Vector2i) -> Vector3:
+	return Vector3(direction.x, 0.0, direction.y)
+
+
+func _side(direction: Vector2i) -> Vector3:
+	return Vector3(direction.y, 0.0, -direction.x)
+
+
+## Slab test: does segment p0-p1 pass through the axis-aligned square centered at `center`?
+static func _segment_hits_square(p0: Vector2, p1: Vector2, center: Vector2, half: float) -> bool:
+	var delta := p1 - p0
+	var t_min := 0.0
+	var t_max := 1.0
+	for axis in 2:
+		var low := center[axis] - half
+		var high := center[axis] + half
+		if absf(delta[axis]) < 0.000001:
+			if p0[axis] < low or p0[axis] > high:
+				return false
+			continue
+		var t1 := (low - p0[axis]) / delta[axis]
+		var t2 := (high - p0[axis]) / delta[axis]
+		t_min = maxf(t_min, minf(t1, t2))
+		t_max = minf(t_max, maxf(t1, t2))
+		if t_min > t_max:
+			return false
+	return true

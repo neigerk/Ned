@@ -13,4 +13,4 @@ func _ready() -> void:
 
 func start_new_run() -> void:
 	var config := load(CONFIG_PATH) as GameConfig
-	run = RunState.new(config, CropDatabase.load_all())
+	run = RunState.new(config, CropDatabase.load_all(), FactionData.load_all())

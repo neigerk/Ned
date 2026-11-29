@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unit_data.gd" id="1_unit"]
+
+[resource]
+script = ExtResource("1_unit")
+id = &"orc_grunt"
+display_name = "Orc Grunt"
+max_hp = 40.0
+damage = 7.0
+attack_range = 0.5
+attack_cooldown = 1.25
+aggro_range = 6.0
+move_speed = 2.8
+radius = 0.4
+trample_dps = 2.0
+combat_crop_damage = 1.5
+bone_item = &"orc_bones"
+bone_count = 2
+head_color = Color(0.45, 0.62, 0.3, 1)
+body_scale = 1.15

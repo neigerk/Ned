@@ -58,6 +58,25 @@ func play_work() -> void:
 		_work_tween.tween_property(_visual, "rotation:x", 0.0, 0.12)
 
 
+## A quick squash when Ned takes damage.
+func play_hurt() -> void:
+	var hurt := create_tween()
+	hurt.tween_property(_visual, "scale", Vector3(1.2, 0.8, 1.2), 0.06)
+	hurt.tween_property(_visual, "scale", Vector3.ONE, 0.14)
+
+
+## Ned keels over. Used on game over.
+func play_death() -> void:
+	stop_walking()
+	move_direction = Vector3.ZERO
+	set_process(false)
+	if _work_tween:
+		_work_tween.kill()
+	var fall := create_tween()
+	fall.tween_property(_visual, "rotation:z", PI / 2.0, 0.5).set_ease(Tween.EASE_IN)
+	fall.parallel().tween_property(_visual, "position:y", 0.25, 0.5)
+
+
 func _process(delta: float) -> void:
 	if not _path.is_empty():
 		_follow_path(delta)

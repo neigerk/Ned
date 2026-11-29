@@ -1,20 +1,17 @@
 class_name CropDatabase
 extends RefCounted
-## Loads every CropData resource in res://data/crops/. Adding a crop = adding a .tres file.
+## Loads every CropData resource in res://data/crops/, sorted by planting season then name.
 
 const CROPS_DIR := "res://data/crops/"
 
 
 static func load_all() -> Array[CropData]:
 	var result: Array[CropData] = []
-	for file_name in ResourceLoader.list_directory(CROPS_DIR):
-		if not file_name.ends_with(".tres"):
-			continue
-		var crop := load(CROPS_DIR + file_name) as CropData
-		if crop == null:
-			push_warning("CropDatabase: %s is not a CropData resource." % file_name)
-			continue
-		result.append(crop)
+	for resource in ResourceDirectory.load_all(CROPS_DIR):
+		if resource is CropData:
+			result.append(resource)
+		else:
+			push_warning("CropDatabase: %s is not a CropData resource." % resource.resource_path)
 	result.sort_custom(func(a: CropData, b: CropData) -> bool:
 		if a.plant_season != b.plant_season:
 			return a.plant_season < b.plant_season

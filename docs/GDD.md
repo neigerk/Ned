@@ -1,6 +1,6 @@
 # Ned the Reluctant Necromancer: Game Design Document
 
-**Version:** 0.3 (mana, dormant buildings, tradesmen, donations & strength-gated goods)
+**Version:** 0.6 (Bone Renovations finalized, specialty materials, thatch repairs)
 **Engine:** Godot 4.7 (Forward+, Jolt Physics)
 **Platform:** PC (Steam)
 **Team:** Solo developer + Claude Code
@@ -125,12 +125,13 @@ flowchart LR
 | State | Description | Can transition to |
 |---|---|---|
 | **Wild** | Untouched grass/dirt | Tilled, Structure |
-| **Tilled** | Ready to plant | Sown, Wild (Proposal: reverts after N seasons left unused) |
-| **Sown (stage n)** | A crop growing at stage *n* | Mature, Destroyed |
-| **Mature** | The crop is ready to harvest | Tilled (after harvest), Destroyed |
-| **Destroyed** | The crop died (trampled, combat, wrong season) | Tilled (after clearing) **[TBD: does clearing cost an action?]** |
+| **Tilled** | Ready to plant | Sown, Wild (trampled to 0 durability; Proposal: also after N seasons left unused) |
+| **Sown (stage n)** | A crop growing at stage *n* | Mature, Wild (crop destroyed) |
+| **Mature** | The crop is ready to harvest | Tilled (after harvest), Wild (crop destroyed) |
 | **Structure** | Has a building on it | Wild (if destroyed or demolished) |
 | **House** | The center tile, Ned's home | n/a |
+
+**Durability:** tilled soil, crops and structures have HP. Troops wear them down (§6.5). Damaged tiles can be **repaired** (§5.5). At 0 HP, tilled soil or a crop reverts to **wild ground** and the crop is lost, so the tile has to be tilled again. Loot on the tile stays put.
 
 ### 4.3 Tile Contents
 
@@ -171,6 +172,7 @@ Each between-waves phase represents **one season** of Ned's work.
 | **Till** | 10 | Wild → Tilled |
 | **Sow** | 10 | Plants one seed in a Tilled tile. The seed must match the current season (§9.2) |
 | **Harvest** | 10 | Collects the mature crop plus all bones, body parts and goods on the tile |
+| **Repair** | 10 | Restores a damaged field (tilled soil or crop) for free, or the house or a building for materials such as wood (§5.5) |
 | **Build** | 10 | Places a structure on a tile (also costs materials, §11) |
 | **Summon** | 10 | Raises one undead (costs souls, bones and parts, §10.3) |
 | **Go to Town** | 10 | Visits **one** faction's town. Ned can do every town activity during the visit (§5.4) |
@@ -191,7 +193,7 @@ One trip (10 energy) lets Ned do all of the following in **one** faction's town:
 
 - **Buy seeds.** Each faction sells different seeds (§9.3). Some only appear once the town is strong enough (see below).
 - **Sell crops and goods.** Prices depend on reputation and on what that faction produces (Proposal: a faction pays less for goods it makes itself).
-- **Buy supplies.** Each faction sells different materials (Elves: wood, Dwarves: metal, etc.; §7.1).
+- **Buy supplies.** Each faction sells two common materials, and every common material is sold by two factions (§12.2). Each faction also sells one specialty material that only it makes, once it's strong enough and Ned's reputation with it is high enough.
 - **Donate.** Giving resources or gold raises Ned's reputation with that faction **and increases the faction's strength**. Goods the town already produces give **less** reputation.
 - **Listen for rumors.** Learn **which factions will send troops next wave**. (Proposal: upgrades let rumors also reveal troop counts, unit types, whether tradesmen are coming, and hostile intent toward Ned.)
 
@@ -203,6 +205,35 @@ One trip (10 energy) lets Ned do all of the following in **one** faction's town:
 > **Donation trade-off:** donating improves reputation and the market, but the faction also gets more strength to spend on armies (§7.2). Donating to a Wary faction to win it back is a gamble: if it turns Hostile anyway, Ned has armed his own enemy. Donations also take sides in the war, since strengthening one faction means bigger armies against its rival. For the Diplomatic Victory, this is a tool: support your chosen ally.
 
 **(Proposal)** The town is a menu or shop screen with a background illustration, not a walkable 3D area, to keep scope manageable.
+
+### 5.5 Repairing
+
+Waves wear down Ned's fields and batter his house. Between waves, Ned can patch things up.
+
+**Decided:**
+- Repairing is an action that costs **10 energy**, like every other action.
+- **Repairing a field is free** apart from the energy. A "field" is a tile of tilled soil or a crop growing on one.
+- **Field repair restores the tile to full durability.** It's the cheap way to save a battered crop: re-tilling and re-sowing a lost field costs 20 energy and a seed, and the crop's growth starts over.
+- **Only damaged tiles can be repaired.** A field trampled to 0 has already reverted to wild ground, so it needs tilling instead.
+- **Repairing the house costs materials.**
+- **House repairs restore a fixed chunk of HP per action, not all of it.** One bad wave can take several seasons to fix, which keeps house damage meaningful. It also leaves room for upgrades that increase the amount repaired and decrease the material cost (below).
+- **Other buildings (§11) repair the same way as the house,** each with its own repair materials. Dormant buildings that took upkeep damage (§10.5) are repaired this way too.
+
+- **House repairs can use wood or thatch. Thatch repairs half as much per action.** Three factions sell one or the other (§12.2), so keeping the roof on never depends on a single faction, but wood is the better buy.
+
+**Proposals:**
+- **Each house repair uses 2 of the chosen material.** Wood restores 100 HP (20% of 500) and thatch restores 50 HP. The player picks the material when repairing.
+- **Repairing other buildings costs roughly half their build materials per full repair.**
+- **House upgrade tiers (§11.1) need sturdier materials to repair,** e.g. stone for a Farmhouse and metal for a Manor.
+
+**Where materials come from:** every common material is sold by two factions that aren't rivals (§12.2). One hostile faction never cuts Ned off from anything. Losing **both** suppliers of a material would, so a feud with two neighboring factions is a real danger to the house. The house falling is a lose condition (§14.3), so this makes Ned's diplomacy matter for survival, not just profit. Materials can also be looted from tradesmen killed on the field, at a reputation cost.
+
+**Upgrades and automation:**
+- **Decided:** upgrades that **increase the HP restored** per house repair and **decrease the material cost**.
+- **Decided:** **Bone Renovations** (§11.1), which slowly rebuild the house out of bones so it repairs itself after each wave at the cost of souls.
+- (Proposal) **Almanac, Elbow Grease branch (§13.3):** cheaper repairs, or field repairs that also heal neighboring tiles.
+- (Proposal) **Undead laborer, "Skeleton Carpenter" (§10.4):** repairs one damaged field or building each season. House repairs still use up materials.
+- (Proposal) **Tome, Chapter I (§13.2):** more house HP.
 
 ---
 
@@ -241,12 +272,13 @@ Troops arrive in **groups** over the course of the wave rather than all at once.
 - **Collateral damage:** fighting units have hurtboxes and attack areas that can overlap nearby structures and damage them by accident.
 - **Crops are not obstacles.** Troops walk straight through fields, damaging the crops as they go.
 
-### 6.5 Crop Damage
+### 6.5 Crop & Field Damage
 
-- Unharvested crops have **HP**.
-- Crops take damage when troops **walk over** them (per tile entered or per second spent on the tile, **[TBD]**).
-- Crops take heavier damage from **combat** on or next to the tile (area-of-effect attacks, falling bodies).
-- A crop at 0 HP becomes **Destroyed**.
+- Unharvested crops and bare tilled soil have **HP** (durability).
+- They take damage **per second** while troops walk or stand on them. Each troop type has its own trample rate.
+- They take extra damage from **combat** on the tile: every hit landed on a troop standing there churns up the ground.
+- At 0 HP the tile reverts to **wild ground**, and any crop on it is lost (§4.2).
+- Damaged fields can be **repaired** between waves (§5.5).
 
 ### 6.6 Ned During the Wave
 
@@ -271,9 +303,10 @@ The wave ends when **every troop has either died or left the map**. **[TBD]** Do
    - A tradesman who got through **adds strength** to its home faction and the destination faction, and **raises their reputation with each other** (§8.4).
 4. **Reputation changes** from Ned's actions during the wave are applied (kills, visible undead).
 5. **Faction strength grows** by compounding (§7.2). The strength spent on this wave's troops is already gone.
-6. **Faction destruction check:** any faction at 0 strength is destroyed (§7.3).
-7. **The season advances** (Spring → Summer → Fall → Winter → Spring).
-8. **Victory and defeat checks** run (§14).
+6. **Bone Renovations repair the house**, paid in souls (§11.1).
+7. **Faction destruction check:** any faction at 0 strength is destroyed (§7.3).
+8. **The season advances** (Spring → Summer → Fall → Winter → Spring).
+9. **Victory and defeat checks** run (§14).
 
 ---
 
@@ -285,7 +318,8 @@ The wave ends when **every troop has either died or left the map**. **[TBD]** Do
 |---|---|---|---|---|
 | **Direction** | North | East | West | South |
 | **Main rival** | Orcs | Dwarves | Elves | Humans |
-| **Supplies sold** | (Proposal) Cloth, tools, horses, grain | Wood, herbs | Metal, stone | (Proposal) Leather, hides, beasts |
+| **Common materials** | Metal, Wood | Wood, Thatch | Stone, Metal | Stone, Thatch |
+| **Specialty material** (needs strength + reputation; names are proposals) | Human Cloth | Elvenwood | Dwarven Steel | Orcish Hide |
 | **Disdain for undead** | (Proposal) Very high (church, paladins) | (Proposal) High (unnatural) | −1 rep per visible undead, **−2 per visible *dwarf* undead** (they honor their ancestors) | Lowest |
 | **Personality (Proposal)** | Paperwork, taxes, nobles and paladins | Snobby, long-lived, ecological | Grudge-holding, industrious, love beer | Straightforward, value strength, oddly the most reasonable |
 | **Special troops (Proposal)** | Mounted knights (drop **horse bones**) | Rangers, druids | Crossbowmen, ironclads | Wolf riders (drop **wolf bones**) |
@@ -485,6 +519,7 @@ Basic crops are only for selling. Later, Ned gains the ability to grow **reagent
 | Skeleton Sower | Plants 1 seed from stock (**[TBD]** how does the player tell it which seed?) |
 | Ghoul Gatherer | Harvests 1 tile (crop plus loot) |
 | Bone Porter | Makes a town trip for selling only |
+| Skeleton Carpenter | Repairs 1 damaged field or building (materials still required for buildings, §5.5) |
 
 **[TBD]** Can laborers also fight during waves, or do they hide? Proposal: they're fragile and stay in the Crypt or house during waves unless the player orders otherwise.
 
@@ -536,11 +571,37 @@ Ned starts with **no direct control**. Undead fight on their own near where they
 - Building costs **10 energy** plus **materials** bought from towns (wood, metal, stone, etc.).
 - Each building takes up **one tile**. **[TBD]** Allow multi-tile buildings later?
 - Buildings have **HP** and can be damaged by collateral or targeted attacks.
-- **[TBD]** Repairing: does it cost an action, materials, or both?
+- Damaged buildings are **repaired** with the Repair action (10 energy) plus materials (§5.5).
 
 ### 11.1 The House
 
-- Center tile. If it's **destroyed, the run is lost** (§14.4).
+- Center tile. If it's **destroyed, the run is lost** (§14.3).
+- The house does **not** heal on its own. It's repaired with the Repair action (10 energy) plus materials such as **wood or thatch** (§5.5). Bone Renovations (below) are the exception.
+
+#### Bone Renovations (self-repairing house)
+
+A series of upgrades that slowly replaces parts of the house with bones and other necromantic materials. Each renovation makes the house **repair some HP automatically after every wave, at the cost of souls**.
+
+All of the following is decided. Only the numbers in the table are placeholders for tuning.
+
+- The house gradually gets rebuilt out of bones as Ned buys renovations.
+- Each renovation adds automatic repair at the end of each wave.
+- Auto-repair costs **souls**.
+- **The stages build on each other:**
+
+| Stage | Visual change | Auto-repair per wave | Soul cost per wave |
+|---|---|---|---|
+| 1. Bone Beams | Rib bones brace the cracked walls | +15 HP | 1 |
+| 2. Skull Shingles | The roof is patched with skulls | +25 HP | 2 |
+| 3. Ossuary Walls | Whole walls are stacked bones and mortar | +40 HP | 3 |
+| 4. Living Timbers | The bones knit themselves back together | +60 HP, and +max HP | 4 |
+
+- **Each stage is built with the Build action** (10 energy) using bones (from §10.1), souls and a few common materials. Later stages are unlocked through the Tome.
+- **Soul costs work like building upkeep (§10.5).** If Ned can't pay after a wave, that wave's auto-repair is skipped. Nothing breaks, unlike dormant buildings, since the house is too important to punish twice.
+- **Auto-repair never costs more souls than needed.** A house at full health takes no souls.
+- **The bonier the house, the more it bothers the neighbors.** Each stage could count as one visible undead for reputation purposes (§8.3), so a fully ossified house quietly costs reputation every wave. Orcs mind it least, and the Dwarves get extra upset if dwarf bones went into it.
+- **Bone Renovations and the house tiers are separate tracks.** Tiers make the house bigger (HP, energy, storage); renovations make it self-repair. The final tier, **Dark Manor**, could require all four renovations.
+- **The visual progression is a showcase for the Blender art:** a peasant's shack turning into a bone manor over a run tells Ned's story without words.
 - **(Proposal)** Upgraded through house tiers (Shack → Cottage → Farmhouse → Manor → Dark Manor). Each tier adds HP, maximum energy and storage, and later tiers add necromantic features.
 
 ### 11.2 Building List (Proposal)
@@ -577,14 +638,37 @@ Soul upkeep **(D: some necromantic buildings have it)** is paid every season. It
 | **Crops** | Potato, Carrot, Wheat, etc. | Harvest | Sell, donate |
 | **Reagents** | Grave Moss, Bloodroot, etc. | Harvest (later) | Summoning, spells |
 | **Seeds** | One per crop | Towns | Sowing |
-| **Materials** | Wood (Elves), Metal (Dwarves), Stone (Dwarves), Cloth (Humans, P), Leather (Orcs, P) | Towns, tradesman drops | Buildings, upgrades |
+| **Common materials** | Wood, Thatch, Stone, Metal | Towns (each sold by two factions, §12.2), tradesman drops | Buildings, repairs, upgrades |
+| **Specialty materials** | (P) Human Cloth, Elvenwood, Dwarven Steel, Orcish Hide | One faction's town each, gated by strength and reputation; (P) tradesman drops | Advanced buildings and upgrades |
 | **Bones** | Human, Elf, Dwarf, Orc, Horse, (P) Wolf | Harvested from tiles where units died | Summoning, upgrades |
 | **Body parts** | (P) Flesh, Skulls, Sinew | Same as bones | Zombie-type summons |
 | **Souls** | Souls | Units dying near Ned or near a Soul Harvester | Summoning, necromantic building upkeep |
 | **Mana** | Mana | Refills each wave, slowly regenerates during it. (Tome) small amount per soul collected | Spells (§10.5) |
 | **Meta currency** | (P) **Soul Ink** | Earned during a run | Tome upgrades (§13.2) |
 
-### 12.2 Automation
+### 12.2 Material Sources
+
+Every common material is sold by **two factions**, and every faction sells **two** common materials:
+
+| Material | Sold by | Typical uses |
+|---|---|---|
+| **Wood** | Elves, Humans | Walls, fences, house repairs |
+| **Thatch** | Elves, Orcs | Roofs, house repairs, scarecrows |
+| **Stone** | Orcs, Dwarves | Foundations, sturdier buildings, Farmhouse tier |
+| **Metal** | Humans, Dwarves | Tools, traps, Manor tier |
+
+**Why it's built this way:**
+- **The two suppliers of a material are never rivals** (Humans–Orcs, Elves–Dwarves). So one hostile faction never cuts Ned off from any material, and early game doesn't hinge on a single faction.
+- **The factions form a ring:** Elves → Humans → Dwarves → Orcs → Elves. Each faction shares one material with each of its two neighbors, and its rival sits opposite. Losing **both** neighbors that sell a material does cut it off, which gives a two-front feud real teeth.
+- **Prices differ by supplier.** A town sells its own goods cheaper than other towns would (§5.4), so which supplier Ned uses still matters.
+
+**Specialty materials:** each faction also makes one material nobody else sells. They're needed for advanced buildings and upgrades. Early game stays flexible, while late game still pulls Ned toward particular factions.
+- **Decided:** a specialty material is only for sale once the faction is **strong enough** (a strength threshold, §7.2) **and** Ned's **reputation** with it is **high enough**. Ned has to keep a faction both prosperous and friendly to get its best goods.
+- **(Proposal) The four specialties:** Human Cloth, Elvenwood, Dwarven Steel, Orcish Hide.
+- **(Proposal) "High reputation" means the Friendly tier (≥ 25, §8.2)** to buy specialties at all, and Allied gets a better price.
+- **(Proposal) Tradesmen carry specialties once the strength threshold is met,** whatever Ned's reputation. Killing one is therefore a way to get a specialty without the reputation. It's costly, since killing tradesmen hurts reputation a lot (§8.3), but it's an option for a desperate necromancer.
+
+### 12.3 Automation
 
 Over time, many resources can be gathered automatically, mainly by undead laborers (§10.4) and buildings. Gradually turning manual actions into automatic ones is the core of the incremental feel.
 
@@ -706,6 +790,25 @@ When the run ends, the Tome pulls Ned's soul back to the **first spring**. He wa
 - **Between waves:** energy bar, season and year, resource panel, rumor panel (next wave's factions), faction reputation summary, undead count vs. control limit.
 - **During waves:** Ned's HP, souls collected this wave, mana, house HP, spell bar, warnings on crop tiles under threat, how many enemies are left.
 - **Reputation screen:** the full 4×5 matrix with trend arrows.
+- **Seasonal action panel** (Till / Sow / Harvest / Repair): shown only between waves. Hidden during waves.
+
+### 15.4 Tile Hover Popup
+
+When the mouse hovers over a tile, a small popup next to the cursor shows that tile's status. This is the long-term replacement for reading tile info from the bottom panel.
+
+**Decided:**
+- **No popup for empty wild land.** A wild tile with nothing on it shows nothing.
+- Otherwise the popup shows:
+  - the tile's **name** (Tilled Soil, Growing Crop, Ripe Crop, Ned's House, or a building's name);
+  - **health**, if the tile has any (tilled soil, crops, the house, buildings);
+  - the **crop's name**, if one is planted;
+  - **items on the tile**, such as bones and tradesman goods.
+- A wild tile that has bones on it **does** get a popup, listing the items.
+- **The popup works during waves too.** It's useful for checking how close a crop is to being trampled. During waves it shows status only, never actions.
+- **It also shows growth progress** (e.g. "Potato, growing 1/2") and the crop's value when ripe.
+- **The bottom panel shrinks to just the actions** for the selected tile once the popup exists.
+
+**(Proposal)** Health shows as a small bar plus numbers, using the same colors as the HUD health bars.
 
 ---
 
@@ -737,6 +840,12 @@ Grouped by how much they affect the rest of the design.
 
 **Resolved in v0.3:** spells cost mana (refills each wave, slow regen, Tome mana-per-soul upgrade), tradesmen give both strength and reputation, unpaid upkeep → dormant + damage each season, random wave pairing allows recovery, donations add strength, strength-gated town goods.
 
+**Resolved in v0.4 (Milestone 1 playtesting):** trample damage is per second; destroyed crops and fields revert to wild ground (no "ruined crop" state, no clearing action); bones never decay; repairing costs 10 energy, free for fields, materials for the house and buildings (§5.5); tile hover popup contents (§15.4).
+
+**Resolved in v0.5:** field repair restores full durability; only damaged tiles can be repaired; the house repairs in fixed chunks, with upgrades for more HP and lower cost; buildings repair with their own materials; Bone Renovations (self-repair for souls); every common material is sold by two non-rival factions (§12.2); the popup works during waves, shows growth and value, and replaces the bottom panel's tile info.
+
+**Resolved in v0.6:** all Bone Renovation rules (stages, skipped repair when souls run out, no souls spent at full health, a bony house costs reputation, separate from tiers, Dark Manor needs all four); each faction has a specialty material that needs both strength and high reputation; house repairs can use wood or thatch, with thatch repairing half as much.
+
 **High impact**
 1. Spend-share curve: how reputation maps to the share of strength spent (§7.2).
 2. Faction destruction threshold (§7.3).
@@ -752,19 +861,20 @@ Grouped by how much they affect the rest of the design.
 10. What do citizens do and where do they go (§6.3)?
 11. Does the wave end when only troops are gone, or all units (§6.7)?
 12. Crops and season changes, and whether unharvested crops go bad (§9.1–9.2).
-13. Do bones decay or get trampled (§10.1)?
-14. Does clearing a destroyed tile, or repairing a building, cost an action (§4.2, §11)?
-15. How do laborers get instructions (§10.4)?
-16. Does unused energy carry over (§5.1)?
-17. Is reputation symmetric (§8.1)?
-18. Disdain values for Humans, Elves and Orcs (§8.3).
-19. Almanac: free point-buy, or Winter page choices (§13.3)?
+13. How do laborers get instructions (§10.4)?
+14. Does unused energy carry over (§5.1)?
+15. Is reputation symmetric (§8.1)?
+16. Disdain values for Humans, Elves and Orcs (§8.3).
+17. Almanac: free point-buy, or Winter page choices (§13.3)?
+18. House repair amounts (§5.5). Proposal: 2 material per repair; wood restores 100 HP, thatch 50 HP.
+19. Reputation tier needed for specialty materials (§12.2). Proposal: Friendly to buy, Allied for a discount.
 
 **Low impact / later**
 20. Active pause for spells (§15.2)?
 21. The salesman's role in the story (§2.3).
 22. Multi-tile buildings (§11).
 23. Ability to steer which egress survivors leave through (deliberately postponed).
+24. Specialty materials: final names, strength thresholds, and what they're used for (§12.2).
 
 ---
 
@@ -794,10 +904,17 @@ Every number here is a placeholder to tune in playtesting. In the implementation
 | Starting other-pair reputation | −10 |
 | Starting reputation toward Ned | 0 |
 | Starting control limit | **[TBD]** (P: 3) |
-| Ned starting HP | **[TBD]** |
-| House starting HP | **[TBD]** |
-| Crop HP per type | **[TBD]** |
-| Trample damage | **[TBD]** |
+| Ned starting HP | 100 |
+| House starting HP | 500 |
+| Crop HP per type | Potato 60, Carrot 40, Wheat 30, Pumpkin 20, Moonmelon 30, Fire Pepper 30, Stonecap 50, Winter Kale 50 |
+| Tilled soil durability | 40 |
+| Trample damage per second | Human Militia 1.5, Orc Grunt 2.0 |
+| Tile damage per hit landed | 1.5 |
+| Collateral splash | 50% of the hit's damage, within 1.3 units |
+| Repair cost | 10 energy. Fields: no materials. House: (P) 2 wood or 2 thatch |
+| House HP restored per repair | (P) Wood 100 (20% of max), thatch 50 (always half of wood). Upgradable |
+| Field repair | Restores full durability |
+| Bone Renovation auto-repair per wave | (P) +15 / +25 / +40 / +60 HP for 1 / 2 / 3 / 4 souls |
 
 ---
 
@@ -840,7 +957,18 @@ Use grey-box art (primitive shapes, flat colors) until the core loop is fun. Do 
 - 7×7 grid, house, Ned moves around.
 - Till / Sow / Harvest with energy, ending the season, season cycle, crop growth.
 
-### Milestone 1: The Wave
+### Milestone 1: The Wave ✅ Done (2026-11-28)
+
+Decisions made while building it (all tunable in `data/`):
+- Troops ignore Ned for now (reputation arrives in Milestone 2), but hits splash onto anything within 1.3 units, so Ned standing in a fight gets hurt. Splash also damages the house and the crop under the target.
+- Trample damage is per second spent on a worked tile (Militia 1.5/s, Orc Grunts 2/s), plus 1.5 per hit landed on a tile. Crop HP was doubled after playtesting (potato 60, carrot 40, ...).
+- Tilled soil has its own durability (40). When tilled soil or a crop reaches 0, the tile reverts to **wild ground** and the crop is lost; it must be tilled again. (Replaces the earlier "ruined crop" state.) Bones on the tile stay put.
+- Troops chasing an enemy on the far side of the house pathfind around it instead of pushing into the wall.
+- Ned heals fully between waves; the house does not. It needs repairs (§5.5, planned for Milestone 2).
+- Bones never decay. Harvest collects bones from any tile, even one with a growing crop, without disturbing the crop.
+- Each wave picks a side of the house that most troops go around (75%), so the armies meet head-on and different fields get trampled from wave to wave.
+- Speed controls: Tab cycles 1×/2×/3×, P pauses.
+- Game over shows a restart screen. The Tome reset loop comes in Milestone 4.
 - Two factions (Humans vs Orcs) spawn, path to the opposite egress, and fight.
 - Trampling damages crops, bones drop on tiles, wave end detection.
 - Ned can take damage; the house can take damage; lose condition.
@@ -849,6 +977,11 @@ Use grey-box art (primitive shapes, flat colors) until the core loop is fun. Do 
 - Town screen: buy, sell, donate, rumors.
 - Faction strength: compounding growth, spending based on reputation, troop costs, egress effects.
 - Ned's reputation + Hostile behavior.
+- **Repair action (§5.5):** free field repairs, and house repairs paid in wood. Wood comes from the Elven market, so this lands alongside the towns.
+- **UI pass:**
+  - Move the HUD from code into editable Godot scenes.
+  - Add the **tile hover popup** (§15.4).
+  - Add the town and reputation screens.
 
 ### Milestone 3: Necromancy
 - Summoning 2–3 undead types, control limit, persistence between waves.

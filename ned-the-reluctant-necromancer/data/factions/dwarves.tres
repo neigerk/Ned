@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="FactionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/faction_data.gd" id="1_faction"]
+
+[resource]
+script = ExtResource("1_faction")
+id = &"dwarves"
+display_name = "Dwarves"
+direction = Vector2i(-1, 0)
+color = Color(0.85, 0.3, 0.25, 1)
