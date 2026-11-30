@@ -1,0 +1,168 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/upgrade_web_screen.gd" id="1_web"]
+
+[node name="UpgradeWebScreen" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_web")
+
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.7)
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -600.0
+offset_top = -320.0
+offset_right = 600.0
+offset_bottom = 320.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Header" type="HBoxContainer" parent="Panel/VBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Panel/VBox/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 30
+text = "The Tome"
+
+[node name="Currency" type="Label" parent="Panel/VBox/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.7, 1, 1)
+theme_override_font_sizes/font_size = 20
+text = "Soul Ink: 0"
+horizontal_alignment = 2
+
+[node name="Subtitle" type="Label" parent="Panel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.66, 0.58, 1)
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="Body" type="HBoxContainer" parent="Panel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="Web" type="Control" parent="Panel/VBox/Body"]
+unique_name_in_owner = true
+clip_contents = true
+custom_minimum_size = Vector2(840, 470)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Detail" type="PanelContainer" parent="Panel/VBox/Body"]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="Panel/VBox/Body/Detail"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="NodeName" type="Label" parent="Panel/VBox/Body/Detail/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(270, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Choose a page"
+autowrap_mode = 3
+
+[node name="NodeChapter" type="Label" parent="Panel/VBox/Body/Detail/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.66, 0.58, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="NodeEffect" type="Label" parent="Panel/VBox/Body/Detail/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(270, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+autowrap_mode = 3
+
+[node name="NodeFlavor" type="Label" parent="Panel/VBox/Body/Detail/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(270, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.66, 0.58, 1)
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="NodeCost" type="Label" parent="Panel/VBox/Body/Detail/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(270, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.78, 0.3, 1)
+autowrap_mode = 3
+
+[node name="NodeStatus" type="Label" parent="Panel/VBox/Body/Detail/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(270, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.58, 0.45, 1)
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="Spacer" type="Control" parent="Panel/VBox/Body/Detail/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="BuyButton" type="Button" parent="Panel/VBox/Body/Detail/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 18
+text = "Learn"
+
+[node name="Footer" type="HBoxContainer" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Note" type="Label" parent="Panel/VBox/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(500, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.7, 0.66, 0.58, 1)
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3
+
+[node name="SecondaryButton" type="Button" parent="Panel/VBox/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+focus_mode = 0
+
+[node name="PrimaryButton" type="Button" parent="Panel/VBox/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 44)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 18
+text = "Close"

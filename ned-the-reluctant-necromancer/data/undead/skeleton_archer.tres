@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="UndeadData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/undead_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"skeleton_archer"
+display_name = "Skeleton Archer"
+role = 0
+recipe = Dictionary[StringName, int]({&"souls": 1, &"elf_bones": 3})
+control_cost = 1
+max_hp = 25.0
+damage = 5.0
+attack_range = 6.0
+attack_cooldown = 1.4
+aggro_range = 7.0
+ranged = true
+move_speed = 3.0
+radius = 0.33
+guard_radius = 6.5
+kin_bones = &"elf_bones"
+look = 2
+body_color = Color(0.84, 0.86, 0.76, 1)
+head_color = Color(0.9, 0.92, 0.84, 1)
+body_scale = 0.95
+trample_dps = 0.0
+combat_crop_damage = 0.0
+bone_count = 1

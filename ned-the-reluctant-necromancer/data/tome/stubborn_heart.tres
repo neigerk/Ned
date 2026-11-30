@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeNode" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_node.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"stubborn_heart"
+display_name = "Stubborn Heart"
+chapter = "I. The Mortal Coil"
+effect_text = "+25 max HP for Ned."
+flavor_text = "It keeps beating out of sheer spite."
+grid_position = Vector2(0, 0)
+requires = Array[StringName]([])
+cost = Dictionary[StringName, int]({&"soul_ink": 4})
+effects = Dictionary[StringName, float]({&"ned_max_hp": 25.0})

@@ -13,6 +13,9 @@ const ROAD_LENGTH := 6.0
 ## (pushed out to exactly the boundary) can still see along it.
 const LOS_EPSILON := 0.05
 
+## Something started or stopped blocking movement (a building, a Bone Wall): routes are stale.
+signal obstacles_changed
+
 var field: FieldModel
 var _astar := AStarGrid2D.new()
 var _blocked: Array[Vector2i] = []
@@ -24,11 +27,26 @@ func _init(field_model: FieldModel) -> void:
 	_astar.cell_size = Vector2.ONE
 	_astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	_astar.update()
-	# Only the house blocks movement for now. Structures (Milestone 5) will join this list.
+	refresh_obstacles()
+
+
+## Re-reads which tiles block movement (the house and any buildings). Call after building or
+## losing a structure; `sync_tile` does it only when needed.
+func refresh_obstacles() -> void:
+	_blocked.clear()
 	for tile in field.all_tiles():
-		if tile.state == TileModel.State.HOUSE:
+		var blocked := tile.blocks_movement()
+		_astar.set_point_solid(tile.coords, blocked)
+		if blocked:
 			_blocked.append(tile.coords)
-			_astar.set_point_solid(tile.coords)
+	obstacles_changed.emit()
+
+
+## Call when a tile changes; refreshes obstacles if it started or stopped blocking movement.
+func sync_tile(coords: Vector2i) -> void:
+	var tile := field.get_tile(coords)
+	if tile != null and tile.blocks_movement() != (coords in _blocked):
+		refresh_obstacles()
 
 
 # --- Geometry --------------------------------------------------------------
@@ -103,13 +121,22 @@ func constrain_to_walkable_area(point: Vector3) -> Vector3:
 ## Distance from a point to the nearest blocked tile's footprint (0 if inside one).
 func distance_to_obstacle(point: Vector3) -> float:
 	var best := INF
-	var half := TILE_SIZE / 2.0
 	for coords in _blocked:
-		var center := tile_to_world(coords)
-		var dx := maxf(absf(point.x - center.x) - half, 0.0)
-		var dz := maxf(absf(point.z - center.z) - half, 0.0)
-		best = minf(best, sqrt(dx * dx + dz * dz))
+		best = minf(best, distance_to_tile(point, coords))
 	return best
+
+
+## Distance from a point to one tile's footprint (0 if inside it).
+func distance_to_tile(point: Vector3, coords: Vector2i) -> float:
+	var half := TILE_SIZE / 2.0
+	var center := tile_to_world(coords)
+	var dx := maxf(absf(point.x - center.x) - half, 0.0)
+	var dz := maxf(absf(point.z - center.z) - half, 0.0)
+	return sqrt(dx * dx + dz * dz)
+
+
+func blocked_tiles() -> Array[Vector2i]:
+	return _blocked
 
 
 # --- Pathfinding -----------------------------------------------------------

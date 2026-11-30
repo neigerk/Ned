@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeNode" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_node.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"fleet_foot"
+display_name = "Fleet Foot"
+chapter = "Thick Skin"
+effect_text = "Ned walks 20% faster."
+flavor_text = "Running away is a skill. Ned is skilled."
+grid_position = Vector2(3, 1)
+requires = Array[StringName]([&"tough_hide"])
+cost = Dictionary[StringName, int]({&"wheat": 2})
+effects = Dictionary[StringName, float]({&"ned_speed_multiplier": 0.2})

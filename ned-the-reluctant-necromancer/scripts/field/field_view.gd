@@ -39,7 +39,14 @@ func setup(run: RunState, nav: FieldNav) -> void:
 	run.tile_changed.connect(_refresh_tile)
 	run.season_changed.connect(func(_season: Seasons.Season, _year: int) -> void: _refresh_all())
 	run.house_hp_changed.connect(_on_house_hp_changed)
+	run.buildings_changed.connect(_refresh_renovations)
 	_refresh_all()
+	_refresh_renovations()
+
+
+## The house's node (Bone Renovations hang off it).
+func house_node() -> Node3D:
+	return _house
 
 
 func set_hover(coords: Vector2i) -> void:
@@ -71,6 +78,9 @@ func _on_house_hp_changed(current: float, _maximum: float) -> void:
 	if current < _last_house_hp:
 		_shake_house()
 	_last_house_hp = current
+	# Patch the house up visually as it's repaired: it sags a little as it takes damage.
+	if _house != null:
+		_house.rotation.z = (1.0 - current / _run.config.house_max_hp) * 0.06
 
 
 func _shake_house() -> void:
@@ -164,6 +174,56 @@ func _build_house() -> void:
 		plank.rotation.z = tilt
 	var chimney := _add_box(_house, Vector3(0.22, 0.6, 0.22), Vector3(-0.45, 1.7, -0.25), Color(0.5, 0.5, 0.52))
 	chimney.rotation.z = 0.15
+
+
+## Bone Renovations (GDD §11.1) show on the house: rib beams, skull shingles, bone walls, and at
+## last a faint glow as the bones knit themselves together. A peasant's shack turning into a bone manor.
+func _refresh_renovations() -> void:
+	if _house == null:
+		return
+	var old := _house.get_node_or_null("Renovations")
+	if old != null:
+		_house.remove_child(old)
+		old.queue_free()
+	var stage := _run.renovation_stage
+	if stage <= 0:
+		return
+	var parts := Node3D.new()
+	parts.name = "Renovations"
+	_house.add_child(parts)
+	var bone := TileView.BONE_COLOR
+	# 1. Bone Beams: rib bones braced across the walls.
+	for side in [-1.0, 1.0]:
+		for tilt in [0.7, -0.7]:
+			var rib := _add_box(parts, Vector3(0.05, 0.9, 0.05), Vector3(0.76 * side, 0.55, 0.0), bone)
+			rib.rotation.x = tilt
+	if stage >= 2:
+		# 2. Skull Shingles along the ridge of the roof.
+		for x in [-0.55, -0.2, 0.15, 0.5]:
+			var skull := MeshInstance3D.new()
+			var mesh := SphereMesh.new()
+			mesh.radius = 0.09
+			mesh.height = 0.16
+			skull.mesh = mesh
+			skull.position = Vector3(x, 1.82, 0.0)
+			skull.material_override = TileView.material(bone)
+			parts.add_child(skull)
+	if stage >= 3:
+		# 3. Ossuary Walls: stacked bones patch the front and back walls.
+		for z in [0.66, -0.66]:
+			for y in [0.2, 0.45, 0.7, 0.95]:
+				_add_box(parts, Vector3(0.5, 0.08, 0.04), Vector3(-0.35 if z > 0 else 0.3, y, z), bone)
+	if stage >= 4:
+		# 4. Living Timbers: the whole thing glows faintly purple.
+		var glow := MeshInstance3D.new()
+		var orb := SphereMesh.new()
+		orb.radius = 0.12
+		orb.height = 0.24
+		glow.mesh = orb
+		glow.position = Vector3(-0.45, 2.1, -0.25)
+		glow.material_override = TileView.glow_material(Color(0.65, 0.4, 1.0))
+		parts.add_child(glow)
+		_add_box(parts, Vector3(0.3, 0.26, 0.02), Vector3(-0.35, 0.66, 0.7), Color(0.6, 0.35, 0.9))
 
 
 func _make_frame(color: Color, thickness: float) -> Node3D:

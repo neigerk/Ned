@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeNode" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_node.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"market_gardener"
+display_name = "Market Gardener"
+chapter = "Silver Tongue"
+effect_text = "Towns pay 15% more for Ned's crops."
+flavor_text = "Polish the carrots. Arrange them by size. Smile."
+grid_position = Vector2(2, 1)
+requires = Array[StringName]([&"haggler"])
+cost = Dictionary[StringName, int]({&"carrot": 3})
+effects = Dictionary[StringName, float]({&"crop_sell_multiplier": 0.15})

@@ -1,6 +1,7 @@
 class_name TileView
 extends Node3D
-## Grey-box visuals for one tile: ground, furrows, a square patch of plants, and a bone pile.
+## Grey-box visuals for one tile: ground, furrows, a square patch of plants, a bone pile, a building
+## and a Bone Wall.
 ## Redrawn from a TileModel. The plant patch scales with the tile size; plant heights stay in Ned's scale.
 
 ## Gap between neighbouring tiles; the ground underneath shows through as grid lines.
@@ -23,6 +24,11 @@ var _furrow_meshes: Array[MeshInstance3D] = []
 var _stems: Array[MeshInstance3D] = []
 var _fruits: Array[MeshInstance3D] = []
 var _bones: Array[Node3D] = []
+## Built the first time a structure stands on this tile.
+var _structure: Node3D
+var _structure_id: StringName
+## Built the first time a Bone Wall rises here.
+var _wall: Node3D
 
 
 static func material(color: Color) -> StandardMaterial3D:
@@ -80,10 +86,11 @@ func refresh(tile: TileModel, wild_color: Color) -> void:
 	match state:
 		TileModel.State.WILD:
 			_ground.material_override = material(wild_color)
-		TileModel.State.HOUSE:
+		TileModel.State.HOUSE, TileModel.State.STRUCTURE:
 			_ground.material_override = material(YARD_COLOR)
 		_:
 			_ground.material_override = material(SOIL_COLOR.lerp(wild_color, wear))
+	_refresh_structure(tile)
 	_furrows.visible = tile.is_worked()
 	if _furrows.visible:
 		var furrow_material := material(FURROW_COLOR.lerp(wild_color, wear))
@@ -117,6 +124,155 @@ func refresh(tile: TileModel, wild_color: Color) -> void:
 	var bones_shown := mini(tile.loot_total(), MAX_BONES_SHOWN)
 	for i in _bones.size():
 		_bones[i].visible = i < bones_shown
+
+
+func _refresh_structure(tile: TileModel) -> void:
+	var building := tile.building if tile.state == TileModel.State.STRUCTURE else null
+	if building == null:
+		if _structure != null:
+			_structure.visible = false
+	else:
+		if _structure == null or _structure_id != building.id:
+			if _structure != null:
+				_structure.queue_free()
+			_structure = _build_structure(building)
+			_structure_id = building.id
+			add_child(_structure)
+		_structure.visible = true
+		# Battered buildings lean a little; dormant ones sag and go dark.
+		_structure.rotation.z = (1.0 - tile.health()) * 0.12 + (0.08 if tile.dormant else 0.0)
+		var glow := _structure.get_node_or_null("Glow") as MeshInstance3D
+		if glow != null:
+			glow.visible = not tile.dormant
+		var asleep := _structure.get_node_or_null("Dormant") as Label3D
+		if asleep != null:
+			asleep.visible = tile.dormant
+	if tile.bone_wall and _wall == null:
+		_wall = _build_bone_wall()
+		add_child(_wall)
+	if _wall != null:
+		_wall.visible = tile.bone_wall
+
+
+## Grey-box buildings, one look per building id (the Crypt's mausoleum for anything unknown).
+func _build_structure(building: BuildingData) -> Node3D:
+	var root := Node3D.new()
+	var main := material(building.color)
+	var dark := material(building.color.darkened(0.5))
+	match building.id:
+		&"fence":
+			for x in [-1.6, -0.55, 0.55, 1.6]:
+				_add(root, _box(Vector3(0.2, 1.1, 0.2)), Vector3(x, 0.55, 0), main)
+			for y in [0.4, 0.85]:
+				_add(root, _box(Vector3(3.6, 0.14, 0.08)), Vector3(0, y, 0), dark)
+		&"scarecrow":
+			_add(root, _box(Vector3(0.14, 2.2, 0.14)), Vector3(0, 1.1, 0), material(Color(0.45, 0.32, 0.2)))
+			_add(root, _box(Vector3(1.6, 0.12, 0.12)), Vector3(0, 1.55, 0), material(Color(0.45, 0.32, 0.2)))
+			_add(root, _box(Vector3(0.7, 0.8, 0.35)), Vector3(0, 1.35, 0), material(Color(0.5, 0.35, 0.55)))
+			_add(root, _sphere(0.26), Vector3(0, 2.0, 0), main)
+			_add(root, _cylinder(0.42, 0.05), Vector3(0, 2.22, 0), material(Color(0.3, 0.22, 0.15)))
+			_add(root, _cylinder(0.2, 0.3), Vector3(0, 2.38, 0), material(Color(0.3, 0.22, 0.15)))
+		&"bone_spike_trap":
+			_add(root, _box(Vector3(2.8, 0.08, 2.8)), Vector3(0, 0.04, 0), material(Color(0.35, 0.3, 0.28)))
+			for x in [-1.0, 0.0, 1.0]:
+				for z in [-1.0, 0.0, 1.0]:
+					var spike := CylinderMesh.new()
+					spike.top_radius = 0.0
+					spike.bottom_radius = 0.12
+					spike.height = 0.5
+					spike.radial_segments = 5
+					_add(root, spike, Vector3(x, 0.3, z), main)
+		&"spirit_lantern":
+			_add(root, _box(Vector3(0.3, 0.2, 0.3)), Vector3(0, 0.1, 0), dark)
+			_add(root, _box(Vector3(0.16, 2.0, 0.16)), Vector3(0, 1.0, 0), material(Color(0.25, 0.22, 0.25)))
+			_add(root, _box(Vector3(0.8, 0.1, 0.1)), Vector3(0.3, 1.95, 0), material(Color(0.25, 0.22, 0.25)))
+			_add(root, _box(Vector3(0.45, 0.55, 0.45)), Vector3(0.6, 1.55, 0), main)
+			var glow := _add(root, _sphere(0.18), Vector3(0.6, 1.55, 0), glow_material(Color(0.65, 0.4, 1.0)))
+			glow.name = "Glow"
+		&"ossuary":
+			_add(root, _box(Vector3(2.6, 1.1, 2.4)), Vector3(0, 0.55, 0), main)
+			_add(root, _box(Vector3(2.8, 0.2, 2.6)), Vector3(0, 1.2, 0), dark)
+			for x in [-0.9, -0.3, 0.3, 0.9]:
+				for y in [0.35, 0.75]:
+					_add(root, _sphere(0.2), Vector3(x, y, 1.2), material(BONE_COLOR))  # A wall of skulls.
+			_add(root, _box(Vector3(0.5, 0.5, 2.0)), Vector3(0, 1.5, 0), material(BONE_COLOR))
+			var ember := _add(root, _sphere(0.12), Vector3(0, 1.85, 0), glow_material(Color(0.6, 0.35, 0.9)))
+			ember.name = "Glow"
+		&"boulder":
+			var big := _add(root, _sphere(1.55), Vector3(-0.2, 0.75, 0.1), main)
+			big.scale = Vector3(1.0, 0.7, 0.9)
+			var small := _add(root, _sphere(0.8), Vector3(1.0, 0.4, -0.8), dark)
+			small.scale = Vector3(1.0, 0.65, 1.0)
+			_add(root, _sphere(0.45), Vector3(-1.2, 0.2, 1.1), main)
+		&"fallen_log":
+			var trunk := _add(root, _cylinder(0.55, 3.4), Vector3(0, 0.5, 0), main)
+			trunk.rotation = Vector3(0, 0.35, PI / 2.0)
+			var stump := _add(root, _cylinder(0.12, 0.8), Vector3(0.4, 0.95, 0.15), dark)
+			stump.rotation = Vector3(0.6, 0, 0.3)  # A broken-off branch.
+			_add(root, _sphere(0.35), Vector3(-1.0, 0.25, 0.9), material(Color(0.3, 0.45, 0.22)))  # Moss.
+		_:
+			_add(root, _box(Vector3(2.6, 1.3, 2.2)), Vector3(0, 0.65, 0), main)
+			_add(root, _box(Vector3(2.9, 0.25, 2.5)), Vector3(0, 1.42, 0), dark)
+			_add(root, _box(Vector3(1.6, 0.35, 1.3)), Vector3(0, 1.7, 0), main)
+			_add(root, _box(Vector3(0.8, 1.0, 0.06)), Vector3(0, 0.5, 1.11), material(Color(0.12, 0.1, 0.12)))
+			_add(root, _sphere(0.2), Vector3(0, 1.15, 1.15), material(BONE_COLOR))
+	var label := Label3D.new()
+	label.name = "Dormant"
+	label.text = "dormant"
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.font_size = 40
+	label.pixel_size = 0.02
+	label.outline_size = 10
+	label.modulate = Color(0.75, 0.7, 0.85)
+	label.position = Vector3(0, 2.7, 0)
+	label.visible = false
+	root.add_child(label)
+	return root
+
+
+## A jagged wall of ribs and skulls across the middle of the tile (the Bone Wall spell).
+func _build_bone_wall() -> Node3D:
+	var root := Node3D.new()
+	var bone := material(BONE_COLOR)
+	for i in 7:
+		var x := -1.65 + i * 0.55
+		var rib := _add(root, _box(Vector3(0.22, 1.6 + 0.35 * float(i % 3), 0.22)), Vector3(x, 0.8, 0.0), bone)
+		rib.rotation.z = 0.12 * float((i % 3) - 1)
+	for x in [-1.1, 0.0, 1.1]:
+		_add(root, _sphere(0.26), Vector3(x, 1.95, 0.0), bone)
+	_add(root, _box(Vector3(3.6, 0.3, 0.6)), Vector3(0, 0.15, 0), material(BONE_COLOR.darkened(0.25)))
+	return root
+
+
+func _add(parent: Node3D, mesh: Mesh, at: Vector3, mat: Material) -> MeshInstance3D:
+	var instance := _mesh(parent, mesh, at)
+	instance.material_override = mat
+	return instance
+
+
+func _sphere(radius: float) -> SphereMesh:
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	return mesh
+
+
+func _cylinder(radius: float, height: float) -> CylinderMesh:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	return mesh
+
+
+static func glow_material(color: Color) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.emission_enabled = true
+	mat.emission = color
+	mat.emission_energy_multiplier = 2.5
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return mat
 
 
 func _set_stem(stem: MeshInstance3D, height: float, color: Color, tilt: float) -> void:

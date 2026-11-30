@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeNode" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_node.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"dense_marrow"
+display_name = "Dense Marrow"
+chapter = "II. The Restless Dead"
+effect_text = "Undead have +30% max HP."
+flavor_text = "Bones, but better. Calcium is a state of mind."
+grid_position = Vector2(1, 1)
+requires = Array[StringName]([&"wider_dominion"])
+cost = Dictionary[StringName, int]({&"soul_ink": 6})
+effects = Dictionary[StringName, float]({&"undead_hp_multiplier": 0.3})

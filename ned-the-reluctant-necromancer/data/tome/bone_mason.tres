@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeNode" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_node.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"bone_mason"
+display_name = "Bone Mason"
+chapter = "V. Incantations"
+effect_text = "Teaches Bone Wall: a temporary wall of bones that protects a tile."
+flavor_text = "Masonry, but the bricks complain."
+grid_position = Vector2(5, 1)
+requires = Array[StringName]([&"withering_word"])
+cost = Dictionary[StringName, int]({&"soul_ink": 6})
+effects = Dictionary[StringName, float]({})

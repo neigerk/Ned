@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"fallen_log"
+display_name = "Fallen Log"
+max_hp = 70.0
+description = "A rotting log nobody ever got round to moving. Clear it (or let a battle smash it) for wood and the tile underneath."
+color = Color(0.45, 0.32, 0.2, 1)
+obstacle = true
+clear_drops = Dictionary[StringName, int]({&"wood": 2})

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeNode" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_node.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"ghoulish_help"
+display_name = "Ghoulish Help"
+chapter = "II. The Restless Dead"
+effect_text = "Teaches the Ghoul Gatherer: a laborer that harvests a ripe crop (or a pile of loot) every season."
+flavor_text = "It eats about one turnip in five. Ned considers this fair wages."
+grid_position = Vector2(1, 4)
+requires = Array[StringName]([&"ossuary_plans"])
+cost = Dictionary[StringName, int]({&"soul_ink": 8})
+effects = Dictionary[StringName, float]({})

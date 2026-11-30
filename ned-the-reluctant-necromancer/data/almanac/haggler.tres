@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeNode" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_node.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"haggler"
+display_name = "Haggler"
+chapter = "Silver Tongue"
+effect_text = "Everything in town costs 10% less."
+flavor_text = "\"Two copper? For THAT? My cousin sells them for one.\""
+grid_position = Vector2(2, 0)
+requires = Array[StringName]([])
+cost = Dictionary[StringName, int]({&"potato": 2})
+effects = Dictionary[StringName, float]({&"buy_price_multiplier": -0.1})

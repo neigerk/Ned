@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeNode" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_node.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"grave_gas"
+display_name = "Grave Gas"
+chapter = "V. Incantations"
+effect_text = "Teaches Corpse Explosion: a fresh corpse bursts and hurts everyone near it."
+flavor_text = "The chapter is printed on wipe-clean pages, which says a lot."
+grid_position = Vector2(5, 2)
+requires = Array[StringName]([&"bone_mason", &"lantern_of_souls"])
+cost = Dictionary[StringName, int]({&"soul_ink": 7})
+effects = Dictionary[StringName, float]({})

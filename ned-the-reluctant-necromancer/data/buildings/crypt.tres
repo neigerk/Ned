@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_data.gd" id="1_building"]
+
+[resource]
+script = ExtResource("1_building")
+id = &"crypt"
+display_name = "Crypt"
+build_cost = Dictionary[StringName, int]({&"stone": 4, &"wood": 2})
+max_hp = 200.0
+crypt_capacity = 3
+description = "Hides up to 3 undead. Hidden undead don't fight, and no one sees them."
+color = Color(0.42, 0.4, 0.44, 1)

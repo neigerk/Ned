@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unit_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"human_tradesman"
+display_name = "Human Tradesman"
+strength_cost = 0.0
+max_hp = 25.0
+damage = 0.0
+move_speed = 2.7
+radius = 0.38
+trample_dps = 0.8
+combat_crop_damage = 0.0
+bone_item = &"human_bones"
+bone_count = 2
+soul_value = 1
+head_color = Color(0.93, 0.75, 0.6, 1)
+body_scale = 1.0

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeNode" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_node.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"light_pack"
+display_name = "Light Pack"
+chapter = "Silver Tongue"
+effect_text = "Town trips cost 5 less energy."
+flavor_text = "He knows the shortcut now. It goes through a swamp."
+grid_position = Vector2(2, 2)
+requires = Array[StringName]([&"market_gardener", &"seed_drill"])
+cost = Dictionary[StringName, int]({&"stonecap": 2, &"gold": 5})
+effects = Dictionary[StringName, float]({&"town_cost": -5.0})

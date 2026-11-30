@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"spirit_lantern"
+display_name = "Spirit Lantern"
+build_cost = Dictionary[StringName, int]({&"metal": 2, &"wood": 1})
+build_souls = 1
+max_hp = 80.0
+description = "Harvests the souls of units that die nearby. Eats 1 soul every season."
+color = Color(0.45, 0.35, 0.55, 1)
+soul_upkeep = 1
+soul_radius = 6.0
+unlock_id = &"lantern_of_souls"

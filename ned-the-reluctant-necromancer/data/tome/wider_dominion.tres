@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeNode" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_node.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"wider_dominion"
+display_name = "Wider Dominion"
+chapter = "II. The Restless Dead"
+effect_text = "+1 undead control limit."
+flavor_text = "One more pair of hands. Bony ones."
+grid_position = Vector2(1, 0)
+requires = Array[StringName]([])
+cost = Dictionary[StringName, int]({&"soul_ink": 6})
+effects = Dictionary[StringName, float]({&"control_limit": 1.0})

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpellData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/spell_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"bone_wall"
+display_name = "Bone Wall"
+order = 3
+target = 2
+mana_cost = 20.0
+seconds = 12.0
+description = "A wall of bones bursts from a tile for a while. Troops must go around, and nothing on it gets trampled."
+color = Color(0.93, 0.91, 0.84, 1)
+unlock_id = &"bone_mason"

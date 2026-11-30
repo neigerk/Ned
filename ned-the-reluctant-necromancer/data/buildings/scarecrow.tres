@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"scarecrow"
+display_name = "Scarecrow"
+build_cost = Dictionary[StringName, int]({&"thatch": 2, &"wood": 1})
+max_hp = 150.0
+description = "Marching troops that pass close by stop to give it a good thrashing."
+color = Color(0.82, 0.7, 0.35, 1)
+decoy_radius = 5.0
+decoy_seconds = 3.0

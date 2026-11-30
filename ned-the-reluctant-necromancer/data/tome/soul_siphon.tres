@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeNode" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_node.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"soul_siphon"
+display_name = "Soul Siphon"
+chapter = "V. Incantations"
+effect_text = "+5 mana for every soul harvested during a wave."
+flavor_text = "Waste not."
+grid_position = Vector2(4, 1)
+requires = Array[StringName]([&"deep_well"])
+cost = Dictionary[StringName, int]({&"soul_ink": 5})
+effects = Dictionary[StringName, float]({&"mana_per_soul": 5.0})

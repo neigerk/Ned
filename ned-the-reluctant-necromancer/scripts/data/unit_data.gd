@@ -16,6 +16,8 @@ extends Resource
 @export var attack_cooldown: float = 1.0
 ## Enemies closer than this get attacked (GDD §6.3 "aggression range").
 @export var aggro_range: float = 6.0
+## Shoots from a distance (attack_range is then the bow's reach): an arrow flies to the target.
+@export var ranged: bool = false
 
 @export_group("Movement")
 @export var move_speed: float = 3.0
@@ -31,6 +33,8 @@ extends Resource
 ## Item dropped on the tile where this unit dies (GDD §10.1).
 @export var bone_item: StringName
 @export var bone_count: int = 2
+## Souls Ned (or a Spirit Lantern) harvests when this unit dies nearby (GDD §10.5).
+@export var soul_value: int = 1
 
 @export_group("Grey-box Look")
 @export var head_color: Color = Color(0.93, 0.75, 0.6)

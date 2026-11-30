@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"boulder"
+display_name = "Boulder"
+max_hp = 150.0
+description = "A great lump of rock squatting in the corner of the field. Clear it (or let a battle crack it) for stone and the tile underneath."
+color = Color(0.52, 0.52, 0.5, 1)
+obstacle = true
+clear_drops = Dictionary[StringName, int]({&"stone": 3})

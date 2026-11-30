@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeNode" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_node.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"ossuary_plans"
+display_name = "Ossuary Plans"
+chapter = "II. The Restless Dead"
+effect_text = "Teaches the Ossuary: a building that gives +2 undead control (1 soul upkeep per season)."
+flavor_text = "Step one of any respectable necromancy: decent storage."
+grid_position = Vector2(1, 3)
+requires = Array[StringName]([&"grave_goods"])
+cost = Dictionary[StringName, int]({&"soul_ink": 7})
+effects = Dictionary[StringName, float]({})

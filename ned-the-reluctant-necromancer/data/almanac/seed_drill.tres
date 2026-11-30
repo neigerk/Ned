@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeNode" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_node.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"seed_drill"
+display_name = "Seed Drill"
+chapter = "Elbow Grease"
+effect_text = "Sowing costs 5 less energy."
+flavor_text = "A stick with a hole in it. Revolutionary."
+grid_position = Vector2(1, 1)
+requires = Array[StringName]([&"quick_hoe"])
+cost = Dictionary[StringName, int]({&"wheat": 2})
+effects = Dictionary[StringName, float]({&"sow_cost": -5.0})

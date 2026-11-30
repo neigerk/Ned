@@ -18,6 +18,8 @@ var config: GameConfig
 var factions: Dictionary[StringName, FactionData] = {}
 var strength: Dictionary[StringName, float] = {}
 var destroyed: Dictionary[StringName, bool] = {}
+## The matchups of recent waves, oldest first (each an Array[StringName] of two ids).
+var wave_history: Array = []
 
 ## from_id -> {to_id -> reputation}. Not symmetric: grudges can be one-sided (GDD §8.1).
 var _reputation: Dictionary = {}
@@ -132,24 +134,67 @@ func muster_troops(attacker: StringName, defender: StringName) -> int:
 	return count
 
 
-## Picks which two factions fight next (GDD §6.1). Random, but pairs that hate each other
-## more are more likely, so rivals clash often without fighting every single wave.
+## Remembers a wave's matchup, for smarter pairing later.
+func record_wave(pair: Array) -> void:
+	var typed: Array[StringName] = []
+	for id in pair:
+		typed.append(id)
+	wave_history.append(typed)
+	if wave_history.size() > 10:
+		wave_history.pop_front()
+
+
+## How likely this pair is to be the next wave (GDD §6.1, before normalizing). Pairs that hate each
+## other more fight more often; last wave's matchup and factions that have fought several waves in a
+## row are less likely (so worn-down factions get a rest); and two factions that are both at peace
+## with each other never fight (unless no one else can).
+func pair_weight(a: StringName, b: StringName) -> float:
+	var mutual := (reputation(a, b) + reputation(b, a)) / 2.0
+	var weight := 1.0 + maxf(0.0, -mutual) / 20.0
+	if not wave_history.is_empty():
+		var last: Array[StringName] = wave_history[wave_history.size() - 1]
+		if a in last and b in last:
+			weight *= config.wave_repeat_factor
+	for id in [a, b]:
+		if _fought_recently(id):
+			weight *= config.wave_rest_factor
+	return weight
+
+
+## True if the faction fought in each of the last `wave_rest_after` waves.
+func _fought_recently(faction_id: StringName) -> bool:
+	var streak := config.wave_rest_after
+	if streak <= 0 or wave_history.size() < streak:
+		return false
+	for k in streak:
+		var pair: Array[StringName] = wave_history[wave_history.size() - 1 - k]
+		if faction_id not in pair:
+			return false
+	return true
+
+
+## Picks which two factions fight next (GDD §6.1). Random, weighted by `pair_weight`.
 func pick_wave_pair(rng: RandomNumberGenerator) -> Array[StringName]:
 	var alive := alive_factions()
 	var pairs: Array = []
 	var weights: Array[float] = []
 	var total := 0.0
+	var peaceful: Array = []
 	for i in alive.size():
 		for j in range(i + 1, alive.size()):
 			var a := alive[i]
 			var b := alive[j]
-			var mutual := (reputation(a, b) + reputation(b, a)) / 2.0
-			var weight := 1.0 + maxf(0.0, -mutual) / 20.0
+			if spend_share(a, b) <= 0.0 and spend_share(b, a) <= 0.0:
+				peaceful.append([a, b])  # Neither side would bother: not a war.
+				continue
+			var weight := pair_weight(a, b)
 			pairs.append([a, b])
 			weights.append(weight)
 			total += weight
 	if pairs.is_empty():
-		return []
+		if peaceful.is_empty():
+			return []
+		return _typed_pair(peaceful[rng.randi_range(0, peaceful.size() - 1)])
 	var roll := rng.randf() * total
 	for k in pairs.size():
 		roll -= weights[k]
@@ -163,6 +208,38 @@ func pick_wave_pair(rng: RandomNumberGenerator) -> Array[StringName]:
 func troop_escaped(faction_id: StringName, into_faction: StringName, cost: float) -> void:
 	add_strength(into_faction, -cost)
 	change_reputation(into_faction, faction_id, -config.escape_reputation_penalty)
+
+
+## A tradesman from `home` made it across the field to `destination`'s road (GDD §6.8, §8.4):
+## both towns profit, and they like each other more for it.
+func trade_arrived(home: StringName, destination: StringName) -> void:
+	add_strength(home, config.trade_strength_gain)
+	add_strength(destination, config.trade_strength_gain)
+	change_reputation(home, destination, config.trade_reputation_gain)
+	change_reputation(destination, home, config.trade_reputation_gain)
+
+
+## Where a tradesman from `home` heads when `home` fights `enemy`: one of the other living
+## factions (GDD §6.3), friendlier ones more often. &"" if there's nowhere to go.
+func pick_trade_destination(home: StringName, enemy: StringName, rng: RandomNumberGenerator) -> StringName:
+	var options: Array[StringName] = []
+	var weights: Array[float] = []
+	var total := 0.0
+	for id in alive_factions():
+		if id == home or id == enemy:
+			continue
+		var weight := 1.0 + maxf(0.0, reputation(home, id) + 50.0) / 25.0
+		options.append(id)
+		weights.append(weight)
+		total += weight
+	if options.is_empty():
+		return &""
+	var roll := rng.randf() * total
+	for k in options.size():
+		roll -= weights[k]
+		if roll <= 0.0:
+			return options[k]
+	return options[options.size() - 1]
 
 
 ## End-of-wave upkeep: strength grows, grudges cool a little, and factions that can no longer

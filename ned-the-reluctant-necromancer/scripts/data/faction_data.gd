@@ -12,6 +12,10 @@ extends Resource
 @export var rival: StringName
 ## The troop this faction sends. One troop type per faction for now.
 @export var troop: UnitData
+## Non-combatants crossing the field during waves (GDD §6.3). Only their HP, speed, size,
+## bones and soul value matter.
+@export var tradesman: UnitData
+@export var citizen: UnitData
 
 @export_group("Market")
 ## Crop ids whose seeds this town sells.
@@ -22,6 +26,19 @@ extends Resource
 ## Ned is at least Friendly with it (GDD §12.2).
 @export var specialty: StringName
 @export var specialty_strength: float = 90.0
+
+@export_group("Undead Disdain")
+## Reputation lost per undead this faction sees on Ned's field during a wave (GDD §8.3).
+@export var undead_disdain: float = 1.0
+## This faction's own race's bones...
+@export var kin_bones: StringName
+## ...and the disdain for seeing undead made from them (Dwarves: -2 per undead dwarf).
+@export var kin_disdain: float = 1.0
+
+
+## Reputation this faction loses for seeing one undead raised from `kin` bones.
+func disdain_for(kin: StringName) -> float:
+	return kin_disdain if kin != &"" and kin == kin_bones else undead_disdain
 
 
 func produces(item_or_crop_id: StringName) -> bool:

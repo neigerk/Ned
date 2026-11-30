@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeNode" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_node.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"living_timbers"
+display_name = "Living Timbers"
+chapter = "I. The Mortal Coil"
+effect_text = "Teaches the fourth Bone Renovation: Living Timbers (+100 house HP, +60 HP after each wave)."
+flavor_text = "The walls breathe at night. Ned has decided not to mention it to anyone."
+grid_position = Vector2(0, 3)
+requires = Array[StringName]([&"ossuary_walls"])
+cost = Dictionary[StringName, int]({&"soul_ink": 12})
+effects = Dictionary[StringName, float]({})

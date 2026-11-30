@@ -16,15 +16,17 @@ func _initialize() -> void:
 	# "cap" > 0 switches compounding growth to logistic growth: rate x strength x (1 - strength / cap).
 	# "escape" scales the strength an escaped troop drains (1.0 = its full cost).
 	# "restraint" makes a faction below its starting strength spend proportionally less on war.
+	# "trade" adds Milestone 5 tradesmen: each fighting faction may send some to a third faction,
+	# and "trade_survival" of them get through (the rest die in the crossfire). "gain" overrides
+	# trade_strength_gain.
 	var setups := [
-		{"name": "current (start 60, +10%)", "start": 60.0, "growth": 0.10, "cap": 0.0, "escape": 1.0, "restraint": false},
-		{"name": "start 100, +10%", "start": 100.0, "growth": 0.10, "cap": 0.0, "escape": 1.0, "restraint": false},
-		{"name": "start 100, logistic 40%/140", "start": 100.0, "growth": 0.40, "cap": 140.0, "escape": 1.0, "restraint": false},
-		{"name": "100, +10%, escape 50%, restraint", "start": 100.0, "growth": 0.10, "cap": 0.0, "escape": 0.5, "restraint": true},
-		{"name": "100, logistic 40%/140, restraint", "start": 100.0, "growth": 0.40, "cap": 140.0, "escape": 1.0, "restraint": true},
-		{"name": "100, logistic 40%/140, esc 50%", "start": 100.0, "growth": 0.40, "cap": 140.0, "escape": 0.5, "restraint": false},
-		{"name": "100, logistic 40%/140, esc50+restr", "start": 100.0, "growth": 0.40, "cap": 140.0, "escape": 0.5, "restraint": true},
-		{"name": "100, logistic 30%/150, esc50+restr", "start": 100.0, "growth": 0.30, "cap": 150.0, "escape": 0.5, "restraint": true},
+		{"name": "no trade (Milestone 4)", "start": 60.0, "growth": 0.10, "cap": 0.0, "escape": 1.0, "restraint": false, "trade": false},
+		{"name": "trade, gain 6 (shipped)", "start": 60.0, "growth": 0.10, "cap": 0.0, "escape": 1.0, "restraint": false, "trade": true, "gain": 6.0},
+		{"name": "trade, gain 8", "start": 60.0, "growth": 0.10, "cap": 0.0, "escape": 1.0, "restraint": false, "trade": true, "gain": 8.0},
+		{"name": "trade, gain 10", "start": 60.0, "growth": 0.10, "cap": 0.0, "escape": 1.0, "restraint": false, "trade": true, "gain": 10.0},
+		{"name": "trade 6, escape 50%", "start": 60.0, "growth": 0.10, "cap": 0.0, "escape": 0.5, "restraint": false, "trade": true, "gain": 6.0},
+		{"name": "trade 8, escape 50%", "start": 60.0, "growth": 0.10, "cap": 0.0, "escape": 0.5, "restraint": false, "trade": true, "gain": 8.0},
+		{"name": "trade 6, esc 50%, restraint", "start": 60.0, "growth": 0.10, "cap": 0.0, "escape": 0.5, "restraint": true, "trade": true, "gain": 6.0},
 	]
 	print("Average strength per faction at wave N (all four factions, fallen ones count as 0):")
 	for setup in setups:
@@ -52,6 +54,7 @@ func _simulate(setup: Dictionary) -> void:
 		var config := base.duplicate() as GameConfig
 		config.starting_strength = setup.start
 		config.strength_growth = 0.0 if logistic else setup.growth
+		config.trade_strength_gain = setup.get("gain", config.trade_strength_gain)
 		var ledger := FactionLedger.new(config, factions)
 		totals[0] += _average_strength(ledger)
 		var first_fall := -1
@@ -60,11 +63,15 @@ func _simulate(setup: Dictionary) -> void:
 			if pair.size() == 2:
 				var a := pair[0]
 				var b := pair[1]
+				ledger.record_wave(pair)
 				var count_a := _muster(ledger, a, b, setup)
 				var count_b := _muster(ledger, b, a, setup)
 				if wave < 20:
 					early_troops += count_a + count_b
 				_battle(ledger, a, count_a, b, count_b, setup.escape)
+				if setup.get("trade", false):
+					_trade(ledger, a, b, rng)
+					_trade(ledger, b, a, rng)
 			if logistic:
 				for id in ledger.alive_factions():
 					var s: float = ledger.strength[id]
@@ -121,6 +128,19 @@ func _battle(ledger: FactionLedger, a: StringName, count_a: int, b: StringName, 
 	var survivors := roundi(winner_count * sqrt(1.0 - ratio * ratio))
 	for i in survivors:
 		ledger.troop_escaped(winner, loser, ledger.factions[winner].troop.strength_cost * escape_factor)
+
+
+## RunState._plan_tradesmen's rule, plus a guess that 85% of tradesmen survive the crossing.
+func _trade(ledger: FactionLedger, home: StringName, enemy: StringName, rng: RandomNumberGenerator) -> void:
+	if not ledger.is_alive(home):
+		return
+	var count := 1 if rng.randf() < ledger.config.tradesman_chance else 0
+	if count > 0 and ledger.strength[home] >= ledger.config.second_tradesman_strength:
+		count += 1
+	for i in count:
+		var destination := ledger.pick_trade_destination(home, enemy, rng)
+		if destination != &"" and rng.randf() < 0.85:
+			ledger.trade_arrived(home, destination)
 
 
 func _average_strength(ledger: FactionLedger) -> float:

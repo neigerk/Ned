@@ -1,6 +1,6 @@
 # Ned the Reluctant Necromancer: Game Design Document
 
-**Version:** 0.6 (Bone Renovations finalized, specialty materials, thatch repairs)
+**Version:** 0.10 (main menu and pause menu; after Milestone 5: troop drops, boulders and logs, house thorns)
 **Engine:** Godot 4.7 (Forward+, Jolt Physics)
 **Platform:** PC (Steam)
 **Team:** Solo developer + Claude Code
@@ -146,6 +146,15 @@ The **Harvest** action collects *everything* on a tile: the mature crop plus all
 
 Troops spawn at their faction's ingress and travel toward a target egress (§6.3). The field has no fixed roads, so units take the most direct route they can, going around structures (§6.4). Fields of crops don't block movement.
 
+### 4.5 Boulders and Logs
+
+The quiet corners are the safest place for crops, since troops rarely march through them. To stop Ned from simply hiding his crops there, every run starts with a **boulder on each corner** and a **fallen log on each tile beside a corner** (4 boulders and 8 logs on a 7×7 field).
+- They act like buildings that are no use to Ned: they block the tile, units walk around them, and fighting nearby damages them (collateral, §6.4).
+- **Ned can clear them** with the Repair action, which reads "Clear" on a boulder or log. Each go costs the usual energy and no materials, and deals a fixed amount of damage.
+- When one breaks, it leaves its material on the tile (a log gives wood, a boulder stone) and the tile is free to till or build on. Harvest the tile to collect it.
+- This pushes Ned to farm the riskier middle ground early on, and gives him a one-time supply of wood and stone.
+- **(Proposal numbers)** Log: 70 HP, drops 2 wood (2 Clears). Boulder: 150 HP, drops 3 stone (4 Clears). A Clear deals 40 damage.
+
 ---
 
 ## 5. Between-Waves Phase (The Season)
@@ -172,7 +181,7 @@ Each between-waves phase represents **one season** of Ned's work.
 | **Till** | 10 | Wild → Tilled |
 | **Sow** | 10 | Plants one seed in a Tilled tile. The seed must match the current season (§9.2) |
 | **Harvest** | 10 | Collects the mature crop plus all bones, body parts and goods on the tile |
-| **Repair** | 10 | Restores a damaged field (tilled soil or crop) for free, or the house or a building for materials such as wood (§5.5) |
+| **Repair** | 10 | Restores a damaged field (tilled soil or crop) for free, or the house or a building for materials such as wood (§5.5). On a boulder or log it **clears** instead (§4.5) |
 | **Build** | 10 | Places a structure on a tile (also costs materials, §11) |
 | **Summon** | 10 | Raises one undead (costs souls, bones and parts, §10.3) |
 | **Go to Town** | 10 | Visits **one** faction's town. Ned can do every town activity during the visit (§5.4) |
@@ -247,7 +256,7 @@ The wave runs in **real time**.
 - Each attacking faction **spends** part of its **strength** on troops (§7.2). How much it spends depends on how much it hates its opponent, and that sets how many troops it sends and which types.
 - **Citizens** and **tradesmen** spawn too (§6.3).
 - **Choosing which factions attack is randomized.** This is how worn-down rivals get to recover: while two bitter enemies sit out a few waves, or fight other factions they don't hate as much (and so spend less on), their strength grows back.
-  - **(Proposal)** Use weighted random, with more weight on pairs with low mutual reputation, so bitter rivals clash more often but not every wave. **[TBD]** Weighting curve, and whether a faction should be guaranteed a rest after several waves in a row.
+  - **(Proposal, built in Milestone 5)** Weighted random: weight = 1 + mutual hatred / 20, so bitter rivals clash more often but not every wave. Last wave's exact matchup is weighted ×0.4, and a faction that fought in each of the last 2 waves is weighted ×0.25 (a soft rest rather than a guaranteed one). Two factions both at peace with each other (§7.2) are never paired unless no other pair is left.
 - **(Proposal)** A faction that's hostile to Ned (§8.2) can show up even when it isn't one of the two warring factions, sending a punitive force aimed only at Ned. **[TBD]**
 
 ### 6.2 Spawn Timing (Proposal)
@@ -258,9 +267,9 @@ Troops arrive in **groups** over the course of the wave rather than all at once.
 
 | Unit type | Goal | Behavior |
 |---|---|---|
-| **Troops** | Reach the **enemy faction's egress** as directly as possible | Fight to the death with any enemy troops that come within **aggression range**. Walk around non-damaging structures and trample crops. If the faction is hostile to Ned, they also go after Ned, his undead and his structures |
+| **Troops** | Reach the **enemy faction's egress** as directly as possible | Fight to the death with any enemy troops that come within **aggression range**. Walk around non-damaging structures and trample crops. If the faction is hostile to Ned, they also go after Ned, his undead and his structures. If killed: drops its bones plus **1 random pick**: a common material or a seed its town sells (never the specialty), or a purse of **1–3 gold** |
 | **Tradesmen** | Reach one of the **other** egresses (not the enemy currently fighting) | Non-combatant. If killed: drops goods from its home town plus its bones (which goods depends on the home faction's strength, §5.4). If it gets through: **both** its home faction and the destination faction gain **strength** and **reputation with each other**. Both benefit from the goods and gold traded, and they like each other more for it |
-| **Citizens** | **[TBD]** (Proposal: cross the field on errands, or flee from combat) | Non-combatant. Killing them costs a lot of reputation. Drops bones and maybe small loot |
+| **Citizens** | Cross the field on errands, from their own road to another faction's road, and run from any fighting nearby (decided in Milestone 5) | Non-combatant. Killing them costs a lot of reputation. Drops bones; its soul is worth 2 |
 
 **Example:** Dwarves (W) and Elves (E) attack. Dwarf troops head for the east egress and elf troops head for the west egress, so they meet in the middle and fight. An elven tradesman spawns and heads for the north (Human) or south (Orc) egress.
 
@@ -292,7 +301,7 @@ Troops arrive in **groups** over the course of the wave rather than all at once.
 
 ### 6.7 Wave End
 
-The wave ends when **every troop has either died or left the map**. **[TBD]** Do non-combatants need to leave too, or do they leave when the troops are gone?
+The wave ends when **every troop has either died or left the map**. **(Proposal, Milestone 5)** Non-combatants don't hold it up: any tradesmen and citizens still on the field hurry the rest of the way unharmed, and a tradesman still makes his trade.
 
 ### 6.8 Wave Resolution (order of operations, Proposal)
 
@@ -349,14 +358,14 @@ Strength works like a faction's **bank account for war**. It grows over time and
 - Strength unlocks **troop types** (Proposal, above) and also **town goods**: some items are only sold in the market, or carried by tradesmen, once the faction passes a strength threshold (§5.4).
 - **[TBD]** Do a faction's own troops that survive and get out through the enemy's egress give back any strength to their faction? Proposal: no. They're spent, and the damage they deal to the enemy is the payoff.
 
-**Design intent (decided): factions should grow stronger as the game goes on**, so armies escalate over a run. The current tuning doesn't do this yet; it's tabled until tradesmen exist (Milestone 5), since they add strength and reputation between factions.
+**Design intent (decided): factions should grow stronger as the game goes on**, so armies escalate over a run. Tradesmen (Milestone 5) now make average strength grow, but most factions still fall to the escape spiral (findings below). Next step is the designer's call.
 
 > **Simulation findings** (`tests/sim_faction_economy.gd`: 300 runs × 80 waves of the real ledger rules, with a simplified battle model):
 > - With today's numbers, strength falls ~5% per wave. The first faction falls around wave 8–9, and 3 of 4 have fallen by wave 40. The lone survivor then compounds without limit.
 > - **Raising starting strength doesn't change the trend,** because growth and spending are both percentages of strength. Starting at 100 just means bigger early armies and the same decline.
 > - The main driver is the **escape spiral**: a faction that loses a battle loses the troops it paid for, every escaping enemy drains more strength, and each escape deepens its hatred, so it spends even more next time.
 > - Levers that helped in the simulation: escapes draining less strength, and factions spending less when they're weak. A soft cap on growth also helped, but it conflicts with the intent above.
-> - Re-run the simulation after adding tradesmen to see where the economy lands.
+> - **With tradesmen (Milestone 5):** strength now *rises* on average (60 at the start, ~77 by wave 10, ~97 by wave 20), and the first faction falls around wave 16 instead of 10. But 2–3 of 4 factions still fall by wave 40, because the escape spiral is still there, and a lone survivor still grows without limit. Escapes draining half the troop's cost pushed the first fall out to ~wave 30 in the simulation. Raising the trade gain from 6 to 8–10 speeds up growth but doesn't stop the falls.
 
 **Emergent dynamics (worth noticing)**
 - Hatred drains a faction. Two bitter rivals bleed each other dry, and factions at peace build up strength.
@@ -551,6 +560,8 @@ Basic crops are only for selling. Later, Ned gains the ability to grow **reagent
 - **Tome upgrade:** each soul collected gives back a **small amount of mana**. This links soul harvesting to spellcasting and pushes Ned even closer to the fighting.
 - **(Proposal)** Max mana and regeneration rate can be upgraded (Tome Chapter V).
 
+**Spells built in Milestone 5:** Fear and Raise Corpse are known from the start; Wither, Bone Wall and Corpse Explosion are Tome pages (Chapter V). Soul Siphon was left out for now. The table below is the original list.
+
 **Spells (Proposal, unlocked through the trees):**
 
 | Spell | Effect |
@@ -607,6 +618,7 @@ All of the following is decided. Only the numbers in the table are placeholders 
 
 - **Each stage is built with the Build action** (10 energy) using bones (from §10.1), souls and a few common materials. Later stages are unlocked through the Tome.
 - **Soul costs work like building upkeep (§10.5).** If Ned can't pay after a wave, that wave's auto-repair is skipped. Nothing breaks, unlike dormant buildings, since the house is too important to punish twice.
+- **Thorns (designer's request, after Milestone 5).** The bones bite back: every time a troop strikes the house (a hostile raid), it takes damage. Each stage raises the thorns: **(P)** 2 / 3 / 4 / 6 damage per hit for stages 1 / 2 / 3 / 4. Splash damage from nearby fighting doesn't trigger them.
 - **Auto-repair never costs more souls than needed.** A house at full health takes no souls.
 - **The bonier the house, the more it bothers the neighbors.** Each stage could count as one visible undead for reputation purposes (§8.3), so a fully ossified house quietly costs reputation every wave. Orcs mind it least, and the Dwarves get extra upset if dwarf bones went into it.
 - **Bone Renovations and the house tiers are separate tracks.** Tiers make the house bigger (HP, energy, storage); renovations make it self-repair. The final tier, **Dark Manor**, could require all four renovations.
@@ -615,7 +627,7 @@ All of the following is decided. Only the numbers in the table are placeholders 
 
 ### 11.2 Building List (Proposal)
 
-Rows marked **(D)** are decided. All others are proposals.
+Rows marked **(D)** are decided. All others are proposals. **Built in Milestone 5:** Fence, Scarecrow, Bone Spike Trap, Spirit Lantern (the Soul Harvester), Ossuary, plus the Crypt from Milestone 3 and the four Bone Renovations (details in §20).
 
 | Building | Damages troops? | Soul upkeep | Effect |
 |---|---|---|---|
@@ -643,17 +655,17 @@ Soul upkeep **(D: some necromantic buildings have it)** is paid every season. It
 
 | Category | Resources | Source | Main uses |
 |---|---|---|---|
-| **Gold** | Gold | Selling crops and goods | Buying seeds and supplies, (Proposal) donations |
+| **Gold** | Gold | Selling crops and goods, troop drops | Buying seeds and supplies, (Proposal) donations |
 | **Crops** | Potato, Carrot, Wheat, etc. | Harvest | Sell, donate |
 | **Reagents** | Grave Moss, Bloodroot, etc. | Harvest (later) | Summoning, spells |
-| **Seeds** | One per crop | Towns | Sowing |
-| **Common materials** | Wood, Thatch, Stone, Metal | Towns (each sold by two factions, §12.2), tradesman drops | Buildings, repairs, upgrades |
+| **Seeds** | One per crop | Towns, troop drops | Sowing |
+| **Common materials** | Wood, Thatch, Stone, Metal | Towns (each sold by two factions, §12.2), tradesman and troop drops, boulders and logs (§4.5) | Buildings, repairs, upgrades |
 | **Specialty materials** | (P) Human Cloth, Elvenwood, Dwarven Steel, Orcish Hide | One faction's town each, gated by strength and reputation; (P) tradesman drops | Advanced buildings and upgrades |
 | **Bones** | Human, Elf, Dwarf, Orc, Horse, (P) Wolf | Harvested from tiles where units died | Summoning, upgrades |
 | **Body parts** | (P) Flesh, Skulls, Sinew | Same as bones | Zombie-type summons |
 | **Souls** | Souls | Units dying near Ned or near a Soul Harvester | Summoning, necromantic building upkeep |
 | **Mana** | Mana | Refills each wave, slowly regenerates during it. (Tome) small amount per soul collected | Spells (§10.5) |
-| **Meta currency** | (P) **Soul Ink** | Earned during a run | Tome upgrades (§13.2) |
+| **Meta currency** | **Soul Ink** | Earned during a run, banked when it ends | Tome upgrades (§13.2) |
 
 ### 12.2 Material Sources
 
@@ -694,14 +706,16 @@ There are **two** progression systems. One is permanent and one resets each run.
 | Survives death? | **Yes** | **No** |
 | Theme | Necromantic knowledge written into the book | Ned's mortal know-how as a farmer, learned during this one life |
 | Purpose | Long-term power, unlocks, new content | Choices within a run, a different build each time |
-| Currency | (P) **Soul Ink** | (P) **Know-How** |
+| Currency | **Soul Ink** | **Crops Ned grew** (plus some gold and materials) |
 
 *His body forgets when he dies, but the book remembers.*
 
 ### 13.2 The Tome (prestige / meta progression)
 
 - After a run ends, Ned spends meta currency on **permanent** upgrades.
-- **(Proposal) Currency, "Soul Ink":** earned from waves survived, souls harvested, undead raised and milestones reached during the run.
+- **Currency, "Soul Ink":** earned from waves survived, souls harvested, undead raised and full years survived during the run (rates in §18). Banked when the run ends, including a run the player gives up.
+- **Pages form a web.** Each page lists the pages it grows from; owning any one of them makes it available. Pages are only written between lives (after death), but the Tome can be read during a run.
+- **First 12 pages (Milestone 4):** I. Stubborn Heart (+25 Ned HP), Tireless Flesh (+10 energy). II. Wider Dominion (+1 control), Dense Marrow (+30% undead HP), Grave Goods (start with 2 souls). III. Black Soil (+25% crop HP), The Quickening (20% chance of an extra growth stage). IV. Soft Words (25% smaller undead reputation losses), Ear to the Ground (always know the next matchup). V. Deep Well (+15 mana), Soul Siphon (+5 mana per soul), Long Reach (+3 soul harvest radius). Costs 4–10 Soul Ink.
 - **(Proposal) Chapter structure:** the Tome is split into chapters, each a branch of the tree:
 
 | Chapter | Example upgrades |
@@ -717,7 +731,8 @@ There are **two** progression systems. One is permanent and one resets each run.
 
 Ned's practical, mortal skills, such as farming tricks, survival instincts and haggling. Everything in it is **lost on death**. It gives a clear split: the Almanac is about Ned the **farmer**, and the Tome is about Ned the **necromancer**. That split reflects the game's central tension of a peasant becoming something he never wanted to be.
 
-- **(Proposal) Currency, Know-How:** earned from harvesting, surviving waves, trading and completing seasons.
+- **Currency: crops Ned grew.** Pages are paid mostly with harvested crops (some add gold or materials), so every crop is a choice between selling it, donating it and learning from it. (Replaces the earlier Know-How proposal.)
+- **A web of pages:** learning a page makes the pages connected to it available. Branches link to each other further out, so a run can wander between them. Pages can be learned between waves only and take effect immediately (more max energy or HP also tops up the current value; tougher crops toughen crops already planted).
 - **(Proposal) Branches:**
 
 | Branch | Focus | Example nodes |
@@ -728,7 +743,7 @@ Ned's practical, mortal skills, such as farming tricks, survival instincts and h
 | **Thick Skin** | Ned during waves | +HP, faster movement, better attention-drawing |
 
 - **Balance guardrail:** following Pillar 1, Almanac upgrades should make farming *better*, but never well enough that the player can skip necromancy. The biggest economic gains should come from the Tome and from undead.
-- **[TBD]** Free point-buy, or the hybrid where each Winter offers a choice of 3 Almanac pages? Proposal: start with free point-buy (simpler to build) and revisit after playtests.
+- **First 12 pages (Milestone 4):** Green Thumb: Deep Furrows (+20 soil durability), Sturdy Stalks (+25% crop HP), Bumper Crop (25% chance of an extra crop). Elbow Grease: Quick Hoe (till −5 energy), Seed Drill (sow −5), Second Wind (+10 energy). Silver Tongue: Haggler (−10% town prices), Market Gardener (+15% crop sale prices), Light Pack (town trips −5 energy). Thick Skin: Tough Hide (+25 HP), Fleet Foot (+20% walking speed), Loud Voice (bigger, faster Shout). Costs 2–4 crops each.
 
 ---
 
@@ -794,6 +809,13 @@ When the run ends, the Tome pulls Ned's soul back to the **first spring**. He wa
 
 **[TBD]** Should spells be cast while the game is paused or slowed (active pause) to make them easier to use?
 
+### 15.2b Main Menu and Pause Menu (designer's request)
+
+- **Main menu** (the game opens on it): **New Game**, **Load Game**, **Quit**. A line under the buttons describes the save ("Saved Tome: 3 pages written · 12 Soul Ink · 4 lives lived").
+- **What's saved:** only the Tome (Soul Ink, written pages, lives lived). A life in progress isn't saved (designer's choice). **Load Game** starts a fresh life with the saved Tome's pages; it's greyed out when there's no save. The save is first written when Ned dies for the first time or writes a Tome page.
+- **New Game** with a save shows a warning first: it says what will be lost and offers "Erase and Start Over" or "Keep My Progress" (Esc also keeps it). Confirming erases the saved Tome. Without a save it starts straight away.
+- **Pause menu:** Esc, with nothing selected and no spell being aimed, pauses the game and opens **Resume / Main Menu / Quit Game**. It notes that leaving loses the current life and that its Soul Ink isn't banked. Esc or Resume closes it and puts the game back as it was (a game paused with P stays paused).
+
 ### 15.3 Key HUD Elements
 
 - **Between waves:** energy bar, season and year, resource panel, rumor panel (next wave's factions), faction reputation summary, undead count vs. control limit.
@@ -856,25 +878,25 @@ Grouped by how much they affect the rest of the design.
 **Resolved in v0.6:** all Bone Renovation rules (stages, skipped repair when souls run out, no souls spent at full health, a bony house costs reputation, separate from tiers, Dark Manor needs all four); each faction has a specialty material that needs both strength and high reputation; house repairs can use wood or thatch, with thatch repairing half as much.
 
 **High impact**
-1. Spend-share curve and strength growth: factions currently decline over time instead of scaling up (§7.2). **Tabled until tradesmen (Milestone 5).**
+1. Spend-share curve and strength growth (§7.2). Tradesmen now make strength grow on average, but factions still fall to the escape spiral. **Designer's call:** soften escapes (e.g. drain 50% of the troop's cost), raise the trade gain, or leave it.
 2. Faction destruction threshold (§7.3).
-3. Do neutral troops attack undead they come across (§10.6)?
+3. (Resolved in Milestone 3: neutral troops only fight undead that attack them; hostile troops target undead.)
 4. Can hostile factions send forces outside the normal two-faction pairing (§6.1)?
-5. Wave pairing weights, and whether factions get guaranteed rests (§6.1).
+5. (Proposal built in Milestone 5: a soft rest, ×0.25 weight after 2 waves in a row, and ×0.4 for repeating last wave's matchup, §6.1.)
 
 **Medium impact**
 6. Which goods unlock at which strength thresholds, per faction (§5.4, §7.2)?
 7. When does Send Raid unlock, and how much strength do raiders remove (§7.4)?
-8. Upkeep priority when there aren't enough souls for every building (§10.5).
+8. (Proposal built in Milestone 5: the oldest building is paid first.)
 9. Phylactery components and how each one is obtained (§14.1).
-10. What do citizens do and where do they go (§6.3)?
-11. Does the wave end when only troops are gone, or all units (§6.7)?
+10. (Resolved in Milestone 5: errands from their own road to another faction's road, fleeing from fighting, §6.3.)
+11. (Proposal built in Milestone 5: only troops; civilians still on the field are waved through, §6.7.)
 12. Crops and season changes, and whether unharvested crops go bad (§9.1–9.2).
-13. How do laborers get instructions (§10.4)?
+13. (For now, by where they're posted: Tillers till and Ghoul Gatherers harvest the nearest tile to their post.)
 14. Does unused energy carry over (§5.1)?
 15. Is reputation symmetric (§8.1)?
 16. Disdain values for Humans, Elves and Orcs (§8.3).
-17. Almanac: free point-buy, or Winter page choices (§13.3)?
+17. (Resolved in Milestone 4: the Almanac is a web of pages bought with crops, §13.3.)
 18. House repair amounts (§5.5). Proposal: 2 material per repair; wood restores 100 HP, thatch 50 HP.
 19. (Resolved: specialty materials need Friendly to buy, with an Allied discount; tradesmen carry them regardless of reputation.)
 
@@ -903,7 +925,10 @@ Every number here is a placeholder to tune in playtesting. In the implementation
 | Soul cost per summon | (P) 1–2 |
 | Starting max mana | **[TBD]** |
 | Mana regen during wave | Slow: **[TBD]** (P: ~1 per 3 sec) |
-| Mana per soul (Tome upgrade) | Small: **[TBD]** |
+| Mana per soul (Tome upgrade) | 5 (Soul Siphon) |
+| Soul Ink per wave / soul / undead raised / full year | 1 / 1 / 2 / 3 |
+| Tome page cost | 4–10 Soul Ink |
+| Almanac page cost | 2–4 harvested crops (some add gold) |
 | Dormant building damage per season | Small: **[TBD]** (P: 10% max HP) |
 | Strength gained per donation | **[TBD]** (P: proportional to gold value) |
 | Factions per wave | 2 |
@@ -920,10 +945,18 @@ Every number here is a placeholder to tune in playtesting. In the implementation
 | Trample damage per second | Human Militia 1.5, Orc Grunt 2.0 |
 | Tile damage per hit landed | 1.5 |
 | Collateral splash | 50% of the hit's damage, within 1.3 units |
-| Repair cost | 10 energy. Fields: no materials. House: (P) 2 wood or 2 thatch |
+| Repair cost | 10 energy. Fields: no materials, and the same energy as tilling (so Quick Hoe makes them cheaper too). House: (P) 2 wood or 2 thatch |
 | House HP restored per repair | (P) Wood 100 (20% of max), thatch 50 (always half of wood). Upgradable |
 | Field repair | Restores full durability |
 | Bone Renovation auto-repair per wave | (P) +15 / +25 / +40 / +60 HP for 1 / 2 / 3 / 4 souls |
+| Bone Renovation thorns | (P) 2 / 3 / 4 / 6 damage to a troop per strike on the house |
+| Troop goods drop | 1 pick per fallen troop: a material or seed its town sells, or 1–3 gold (gold is as likely as any one item: 1 in 5 for the shipped factions) |
+| Boulders and logs | (P) Boulder 150 HP → 3 stone, log 70 HP → 2 wood; a Clear deals 40 damage |
+| Tradesmen | (P) 75% chance per fighting faction, a second at 90+ strength; +6 strength to each town and +4 reputation each way when one gets through |
+| Citizens per wave | (P) 0–2 |
+| Killing a tradesman / citizen (Ned's side) | (P) −15 / −12 reputation |
+| Soul upkeep | (P) Spirit Lantern 1, Ossuary 1 per season; dormant buildings lose 10% max HP per season |
+| Spell mana costs | (P) Fear 15, Raise Corpse 15, Bone Wall 20, Wither 20, Corpse Explosion 15 |
 
 ---
 
@@ -942,7 +975,7 @@ Every number here is a placeholder to tune in playtesting. In the implementation
 | System | Notes |
 |---|---|
 | `GameState` (autoload) | The current run: field grid, resources, energy, season, undead roster, run tree |
-| `MetaProgress` (autoload) | Tome unlocks, Soul Ink, statistics. Saved separately and survives resets |
+| `MetaProgress` | Tome unlocks, Soul Ink, statistics. Held by the `GameState` autoload, saved to `user://tome.json`, survives resets |
 | `EventBus` (autoload) | Signals such as `unit_died`, `wave_ended`, `reputation_changed` |
 | `FactionManager` | Strength, the reputation matrix, wave composition, spawn budgets |
 | `Field` / `Tile` | Grid logic, tile states, loot on tiles. 3D display through `GridMap` or tile scenes |
@@ -1010,23 +1043,115 @@ Original scope:
   - Add the **tile hover popup** (§15.4).
   - Add the town and reputation screens.
 
-### Milestone 3: Necromancy
+### Milestone 3: Necromancy ✅ Done (2026-11-28)
+
+Decisions made while building it (all tunable in `data/`):
+- **Undead roster:** Skeleton Footman (1 soul + 3 human bones), Skeleton Brute (1 soul + 3 orc bones), Skeleton Shieldbearer (1 soul + 3 dwarf bones, a tank), and the Zombie Tiller laborer (1 soul + 2 bones of any race, using the biggest pile first). Body parts (flesh) aren't in yet, so the zombie uses bones. Elf bones have no recipe yet (the archer needs ranged combat).
+- **Control limit 3,** each undead costs 1. Summoning costs 10 energy and happens on the selected tile, which becomes the undead's **post**.
+- **Posts:** combat undead attack any troop within their guard radius (4–5 units) of their post, chase up to 1.6× that far, then return. Re-posting is free but only between waves (Undead panel, U).
+- **Neutral troops only fight undead that attack them;** hostile troops target undead on purpose (resolves an open question in §10.6).
+- **Undead heal fully between waves.** A destroyed undead is gone for good and drops 1 bone of its race.
+- **Laborers shelter in the house during waves.** The Zombie Tiller tills the nearest wild tile to its post at the start of each season (resolves "how do laborers get instructions" for now: by where they're posted).
+- **Reputation:** factions in a wave lose reputation for each visible combat undead when the wave starts (Humans/Elves -2, Orcs -0.5, Dwarves -1 or -2 per undead dwarf). This can tip them into hostility that same wave. Each troop killed by an undead costs 2 more with its faction. Laborers and Crypt-hidden undead aren't seen.
+- **Souls:** 1 per troop that dies within 6 units of Ned (a purple wisp flies to him).
+- **Mana:** 30, refills at wave start, regenerates 0.33/s.
+- **Ned's abilities:** **Shout** (Space, 10 s cooldown) makes troops within 8 units turn on Ned for 4 s. **Fear** (Q, 15 mana) makes troops within 5 units of the cursor flee for 3 s.
+- **Buildings (first pass):** Build action (10 energy + materials). **Crypt:** 4 stone + 2 wood, 200 HP, hides 3 undead. Buildings block paths, take collateral damage, collapse to wild ground at 0 HP (Crypt occupants stumble out), and repair fully for half their build materials. Soul upkeep for necromantic buildings isn't in yet.
+- **UI:** Sow, Repair (house), Build and Summon open a choice menu; the old dropdown is gone. Keys 1–6 for the six actions. A Souls/Undead line and a Mana bar (waves only) in the status panel. The hover popup shows buildings and posted undead.
+
+Original scope:
 - Summoning 2–3 undead types, control limit, persistence between waves.
 - First laborer (Zombie Tiller).
 - Soul harvesting around Ned, souls as a summoning cost.
 - Ned's attention ability + one spell.
 - Crypt (hiding undead) + visible-undead reputation penalties.
 
-### Milestone 4: The Run Loop
+### Milestone 4: The Run Loop ✅ Done (2026-11-29)
+
+Decisions made while building it (all tunable in `data/`):
+- **One page type for both trees** (`UpgradeNode`, in `data/tome/` and `data/almanac/`). A page's effects add to settings in the run's own copy of `GameConfig`, so a new upgrade usually needs no new code. New settings for upgrades: crop HP and sale multipliers, bonus harvest and growth chances, buy price multiplier, undead HP and disdain multipliers, mana per soul, starting souls, Ned's speed, and "rumors known at season start".
+- **Soul Ink:** 1 per wave survived, 1 per soul harvested, 2 per undead raised, 3 per full year. The run-over screen shows the breakdown.
+- **Run end flow:** Game Over → Open the Tome → write pages → Wake Up (a new run in the first spring, with the Tome's pages applied). The opening banner counts Ned's lives.
+- **Giving up:** "Let the Tome take me" in the Tome (K), between waves only, with a confirmation click. It still pays Soul Ink.
+- **Saving:** only the Tome is saved (`user://tome.json`). A run in progress is lost on quit. Debug runs (any command-line flag) use a throwaway `user://debug_tome.json` so they never touch the real save.
+- **The Almanac (L)** opens between waves only. The Tome can be read during a season but not during a wave.
+- Ned's Almanac currency is crops, not Know-How (see §13.3).
+
+Original scope:
 - Run end → Soul Ink → Tome screen with about 10 nodes → reset.
 - First version of Ned's Almanac.
 - **This is the first point where the whole loop can be played. Playtest heavily here.**
 
-### Milestone 5: Vertical Slice
+### Milestone 5: Vertical Slice ✅ Done (2026-11-29)
+
+Decided with the designer at the start:
+- **Citizens** cross the field on errands and run from fighting (§6.3).
+- **Buildings:** Fence, Scarecrow, Bone Spike Trap, Spirit Lantern, Ossuary, and the Bone Renovations.
+- **Spells:** Raise Corpse, Bone Wall, Wither and Corpse Explosion join Fear.
+- **No art pass this milestone** (the designer chose to skip it for now); everything stays grey-box.
+
+Decisions made while building it (all tunable in `data/`; proposals until the designer reviews them):
+- **Tradesmen (Proposal numbers):** each fighting faction has a 75% chance to send one tradesman (a second at 90+ strength) to a third faction's road, friendlier towns more often. If he gets through, both towns gain 6 strength and like each other 4 more. Killed, he drops 2 of his town's common materials (plus its specialty once the town has 90 strength, whatever Ned's reputation), his bones and his soul.
+- **Citizens:** 0–2 per wave, from any living faction to another faction's road. Their souls are worth 2. Nobody targets civilians on purpose, but stray blows (collateral splash) and Ned's area spells hit them.
+- **Who's to blame:** killing a tradesman costs 15 reputation and a citizen 12, but only if Ned's side did it (his undead, spells or traps). Troops killed by Ned's spells or traps now cost the same small reputation as undead kills.
+- **Unlocks:** a Tome page's id doubles as an unlock. Buildings, undead and spells name the page that teaches them (`unlock_id`). Known from the start: Fear, Raise Corpse, the Skeleton Archer, Fence, Scarecrow, Bone Spike Trap, Crypt, and the first two Bone Renovations. **Eight new Tome pages (20 in total):** I. Ossuary Walls, Living Timbers (renovations 3–4); II. Ossuary Plans, Ghoulish Help (Ghoul Gatherer); V. Lantern of Souls, Withering Word, Bone Mason, Grave Gas (Corpse Explosion).
+- **Undead:** Skeleton Archer (1 soul + 3 elf bones, shoots from 6 units away: elf bones finally have a use), Ghoul Gatherer (laborer: harvests the nearest ripe crop, or else a pile of loot, every season), and the Risen Corpse (only from the spell).
+- **Buildings:**
+  - Fence: 2 wood. It blocks the tile.
+  - Scarecrow: 2 thatch + 1 wood. Marching troops passing within 5 units stop to thrash it for 3 seconds.
+  - Bone Spike Trap: 2 metal + 3 bones. Troops walk over it. It deals 8 damage per second, wears down as it works, and turns the troops it hurts hostile to Ned for the rest of the wave (§6.4).
+  - Spirit Lantern: 2 metal + 1 wood + 1 soul. It harvests souls within 6 units. Upkeep 1 soul.
+  - Ossuary: 3 stone + 6 bones. +2 control. Upkeep 1 soul.
+- **Upkeep:** paid at the start of each season, oldest building first. An unpaid building goes dormant (no effect, a "dormant" label) and loses 10% max HP per season until paid; at 0 it falls apart.
+- **Bone Renovations:** built on the house with the Build action. Stage costs:
+  - Stage 1: 4 bones + 1 wood + 1 soul.
+  - Stage 2: 6 bones + 2 thatch + 1 soul.
+  - Stage 3: 10 bones + 2 stone + 2 souls.
+  - Stage 4: 12 bones + 2 wood + 3 souls, and +100 max house HP.
+
+  The repair amounts are the table's (§11.1). Each stage counts as one visible undead (of the bones used) when armies arrive.
+- **Spells:**
+  - **How to cast:** during a wave the number keys 1–5 cast at the cursor. Clicking a spell button aims it; the next left-click casts, and right-click or Esc cancels. Q still casts Fear.
+  - **Raise Corpse:** a fresh corpse within 3 units gets up as a temporary zombie for the rest of the wave, then falls back into its bones.
+  - **Bone Wall:** blocks one tile for 12 seconds and protects what's on it.
+  - **Wither:** a 3.5-unit patch for 6 seconds, 4 damage per second, half speed.
+  - **Corpse Explosion:** 25 damage within 3 units of a corpse. Wither and Corpse Explosion hurt everyone living in the area, civilians included.
+- **Road safety:** nothing that blocks movement (buildings, Bone Walls) may stand where a road meets the field, or cut the roads off from each other. Before this, a Crypt on a road tile could trap an army forever.
+- **Smarter pairing:** see §6.1. Peaceful pairs no longer produce empty waves.
+- **Faction strength:** tradesmen make strength grow, but factions still fall to the escape spiral (simulation results in §7.2). Not changed; the designer's call.
+- **UI:** a spell bar replaces the action bar during waves. On the house, the Build menu shows the Bone Renovations, and locked items name the Tome page that teaches them. The tile popup explains dormant buildings, renovations and Bone Walls. With six columns, the Tome's page buttons narrow to fit.
+
+Original scope:
 - All 4 factions, tradesmen and citizens.
 - About 6 crops, about 6 undead, about 6 buildings, about 4 spells.
 - Faction-to-faction reputation and smarter wave pairing.
-- First art pass for one faction plus Ned.
+- First art pass for one faction plus Ned. (Skipped for now at the designer's request.)
+
+### After Milestone 5: playtest changes ✅ Done (2026-11-29)
+
+Asked for by the designer after playtesting:
+- **Troops drop goods.** Basic materials were too slow and expensive to come by, so every fallen troop now drops 1 of its town's goods next to its bones: a common material or a seed that town sells (§6.3).
+- **Boulders and logs.** Hiding crops in the corners was too easy, so each corner starts with a boulder and the tiles beside it with logs (§4.5). Designer's choice: Ned can clear them himself as well as fighting breaking them.
+
+Decisions made while building it (proposals until the designer reviews them):
+- **Troop drops:** each item is picked evenly from everything the town sells except its specialty (two materials and two seeds for each shipped faction). Seeds lying on a tile go into Ned's seed bag when he harvests it. Risen Corpses and civilians don't drop goods (tradesmen keep their own goods, §6.3). The number is `troop_goods_drop` in the config.
+- **Clearing** uses the Repair action and key (4), relabelled "Clear" on an obstacle: 10 energy, no materials, 40 damage. Numbers: log 70 HP and 2 wood, boulder 150 HP and 3 stone. A broken obstacle's goods land on its tile like any loot.
+- **Ned works blocked tiles from beside them.** Before this, Ned couldn't walk onto a Fence, Crypt or other blocking building, so repairing one from the game didn't work at all (only the tests did it directly). Now he walks to the nearest open tile next to it, diagonals included. That matters for a corner boulder, whose two side tiles are both logs.
+- The end-of-wave summary says how many bones and goods the fallen left, and the harvest message names what was picked up ("2 orc bones, 1 wood, 1 carrot seeds").
+- Obstacles come from the config (`corner_obstacle`, `corner_side_obstacle`; empty = none), so a bigger field later still gets them on its corners.
+
+Second round of requests:
+- **Field repairs follow the tilling cost.** Repairing a field (tilled soil or a crop) now costs the same energy as tilling, so Quick Hoe (−5 till cost) makes field repairs 5 cheaper too. House and building repairs, and clearing boulders and logs, keep the normal repair cost.
+- **House thorns.** Each Bone Renovation stage gives the house thorns: a troop that strikes it takes 2 / 3 / 4 / 6 damage per hit (§11.1). A raid lasts 5 seconds at about 1 hit a second, so a fully renovated house deals about 30 damage to each raider, enough to kill a militiaman. Only direct strikes count, not splash from fights nearby. A troop killed by thorns counts as killed by Ned, like his traps: a small reputation loss, and its soul can be harvested. The tile popup and the renovation descriptions show the thorns. Setting: `thorns_damage` on each renovation's `.tres`.
+- **Troops can drop gold.** A purse of 1–3 gold joins the random pick, as likely as any one material or seed (1 in 5 for the shipped factions, which sell 2 materials and 2 seeds). It lies on the tile like other loot and goes into Ned's purse when he harvests it. Settings: `troop_gold_min`, `troop_gold_max` (0 = off). The end-of-wave summary lists gold separately.
+- **The Build menu always opens where something could go:** on open ground (wild or empty tilled soil) and on the house. Buildings Ned can't afford yet are listed greyed out with their costs, so the player can plan. The button is still off on crops, buildings, tiles with undead posted on them, and during waves.
+
+### Main Menu ✅ Done (2026-11-29)
+
+- A main menu (New Game / Load Game / Quit), a warning before New Game erases a save, and an Esc pause menu (Resume / Main Menu / Quit Game). Details in §15.2b.
+- Designer's choices: Load restores the Tome only (no saving of a life in progress), and the way back to the menu is the Esc pause menu.
+- **(Proposal)** wording: the warning lists what will be lost; its buttons are "Erase and Start Over" and "Keep My Progress".
+- Debug runs (smoke test, demos) skip the menu and go straight to the field, using their own throwaway save as before.
 
 ### Later
 - Diplomatic victory, faction destruction.

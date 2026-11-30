@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeNode" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_node.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"quickening"
+display_name = "The Quickening"
+chapter = "III. The Black Soil"
+effect_text = "20% chance a crop grows an extra stage after each wave."
+flavor_text = "The turnips grow when no one is looking. Also when someone is."
+grid_position = Vector2(2, 1)
+requires = Array[StringName]([&"black_soil"])
+cost = Dictionary[StringName, int]({&"soul_ink": 8})
+effects = Dictionary[StringName, float]({&"bonus_growth_chance": 0.2})

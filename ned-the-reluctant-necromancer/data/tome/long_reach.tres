@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeNode" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_node.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"long_reach"
+display_name = "Long Reach"
+chapter = "V. Incantations"
+effect_text = "Ned harvests souls from 3 units farther away."
+flavor_text = "Souls come when called. Eventually."
+grid_position = Vector2(4, 2)
+requires = Array[StringName]([&"soul_siphon", &"ear_to_the_ground"])
+cost = Dictionary[StringName, int]({&"soul_ink": 5})
+effects = Dictionary[StringName, float]({&"soul_harvest_radius": 3.0})

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeNode" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_node.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"ear_to_the_ground"
+display_name = "Ear to the Ground"
+chapter = "IV. Whispers"
+effect_text = "Ned always knows which factions fight next, without a town trip."
+flavor_text = "The dead gossip. Constantly."
+grid_position = Vector2(3, 1)
+requires = Array[StringName]([&"soft_words"])
+cost = Dictionary[StringName, int]({&"soul_ink": 6})
+effects = Dictionary[StringName, float]({&"rumors_known_at_season_start": 1.0})

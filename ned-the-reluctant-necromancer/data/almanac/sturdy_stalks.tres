@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeNode" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_node.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"sturdy_stalks"
+display_name = "Sturdy Stalks"
+chapter = "Green Thumb"
+effect_text = "Crops have +25% HP (also the ones already planted)."
+flavor_text = "Stake them, tie them, have a word with them."
+grid_position = Vector2(0, 1)
+requires = Array[StringName]([&"deep_furrows"])
+cost = Dictionary[StringName, int]({&"potato": 3})
+effects = Dictionary[StringName, float]({&"crop_hp_multiplier": 0.25})

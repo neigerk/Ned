@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SpellData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/spell_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"wither"
+display_name = "Wither"
+order = 4
+target = 0
+mana_cost = 20.0
+radius = 3.5
+seconds = 6.0
+damage_per_second = 4.0
+slow_factor = 0.5
+description = "A patch of creeping blight slows and hurts everyone living in it. Everyone."
+color = Color(0.35, 0.55, 0.2, 1)
+unlock_id = &"withering_word"

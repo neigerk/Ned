@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpellData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/spell_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"corpse_explosion"
+display_name = "Corpse Explosion"
+order = 5
+target = 1
+mana_cost = 15.0
+radius = 3.0
+damage = 25.0
+description = "A fresh corpse near the spot bursts, hurting everyone living close by. Messy."
+color = Color(0.85, 0.35, 0.25, 1)
+unlock_id = &"grave_gas"

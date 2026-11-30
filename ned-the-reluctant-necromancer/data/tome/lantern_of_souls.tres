@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeNode" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_node.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"lantern_of_souls"
+display_name = "Lantern of Souls"
+chapter = "V. Incantations"
+effect_text = "Teaches the Spirit Lantern: a building that harvests souls from deaths near it (1 soul upkeep per season)."
+flavor_text = "A soul in the hand is worth two in the bush, and the lantern is a very large hand."
+grid_position = Vector2(4, 3)
+requires = Array[StringName]([&"long_reach"])
+cost = Dictionary[StringName, int]({&"soul_ink": 6})
+effects = Dictionary[StringName, float]({})

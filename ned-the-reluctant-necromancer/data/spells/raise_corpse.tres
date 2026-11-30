@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SpellData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/spell_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"raise_corpse"
+display_name = "Raise Corpse"
+order = 2
+target = 1
+mana_cost = 15.0
+radius = 3.0
+description = "A fresh corpse near the spot gets up and fights for Ned until the wave ends."
+color = Color(0.45, 0.75, 0.35, 1)

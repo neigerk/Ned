@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/data/faction_data.gd" id="1_faction"]
 [ext_resource type="Resource" path="res://data/units/human_militia.tres" id="2_troop"]
+[ext_resource type="Resource" path="res://data/units/human_tradesman.tres" id="3_trader"]
+[ext_resource type="Resource" path="res://data/units/human_citizen.tres" id="4_citizen"]
 
 [resource]
 script = ExtResource("1_faction")
@@ -11,7 +13,12 @@ direction = Vector2i(0, -1)
 color = Color(0.3, 0.45, 0.9, 1)
 rival = &"orcs"
 troop = ExtResource("2_troop")
+tradesman = ExtResource("3_trader")
+citizen = ExtResource("4_citizen")
 seeds_sold = Array[StringName]([&"potato", &"carrot", &"wheat", &"pumpkin"])
 materials_sold = Array[StringName]([&"metal", &"wood"])
 specialty = &"human_cloth"
 specialty_strength = 90.0
+undead_disdain = 2.0
+kin_bones = &"human_bones"
+kin_disdain = 2.0

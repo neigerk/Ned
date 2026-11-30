@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"bone_spike_trap"
+display_name = "Bone Spike Trap"
+build_cost = Dictionary[StringName, int]({&"metal": 2})
+build_bones = 3
+max_hp = 100.0
+blocks_movement = false
+description = "Hurts troops that walk over it, and wears down as it works. Troops it hurts turn on Ned."
+color = Color(0.9, 0.88, 0.8, 1)
+trap_dps = 8.0
+trap_wear_per_second = 2.0

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpellData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/spell_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"fear"
+display_name = "Fear"
+order = 1
+target = 0
+mana_cost = 15.0
+radius = 5.0
+seconds = 3.0
+description = "Troops near the spot flee in terror for a few seconds, off Ned's crops."
+color = Color(0.6, 0.25, 0.9, 1)

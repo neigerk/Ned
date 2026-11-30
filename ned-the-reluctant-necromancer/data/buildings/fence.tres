@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"fence"
+display_name = "Fence"
+build_cost = Dictionary[StringName, int]({&"wood": 2})
+max_hp = 80.0
+description = "Blocks the tile. Troops walk around it, so it steers them off Ned's crops."
+color = Color(0.55, 0.4, 0.25, 1)

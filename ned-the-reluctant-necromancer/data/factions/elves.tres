@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/data/faction_data.gd" id="1_faction"]
 [ext_resource type="Resource" path="res://data/units/elf_warden.tres" id="2_troop"]
+[ext_resource type="Resource" path="res://data/units/elf_tradesman.tres" id="3_trader"]
+[ext_resource type="Resource" path="res://data/units/elf_citizen.tres" id="4_citizen"]
 
 [resource]
 script = ExtResource("1_faction")
@@ -11,7 +13,12 @@ direction = Vector2i(1, 0)
 color = Color(0.35, 0.8, 0.45, 1)
 rival = &"dwarves"
 troop = ExtResource("2_troop")
+tradesman = ExtResource("3_trader")
+citizen = ExtResource("4_citizen")
 seeds_sold = Array[StringName]([&"moonmelon", &"carrot"])
 materials_sold = Array[StringName]([&"wood", &"thatch"])
 specialty = &"elvenwood"
 specialty_strength = 90.0
+undead_disdain = 2.0
+kin_bones = &"elf_bones"
+kin_disdain = 2.0

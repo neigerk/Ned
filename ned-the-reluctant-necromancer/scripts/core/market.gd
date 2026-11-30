@@ -30,7 +30,7 @@ static func buy_price(run: RunState, faction_id: StringName, item_id: StringName
 		base = run.crops[item_id].seed_price
 	else:
 		base = Items.base_price(item_id)
-	return maxi(1, ceili(base * BUY_MULTIPLIER[standing(run, faction_id)]))
+	return maxi(1, ceili(base * BUY_MULTIPLIER[standing(run, faction_id)] * run.config.buy_price_multiplier))
 
 
 ## Gold this town pays for one harvested crop.
@@ -38,7 +38,7 @@ static func sell_price(run: RunState, faction_id: StringName, crop_id: StringNam
 	var crop: CropData = run.crops.get(crop_id)
 	if crop == null:
 		return 0
-	var price: float = crop.sell_value * SELL_MULTIPLIER[standing(run, faction_id)]
+	var price: float = crop.sell_value * SELL_MULTIPLIER[standing(run, faction_id)] * run.config.crop_sell_multiplier
 	if run.factions[faction_id].produces(crop_id):
 		price *= run.config.own_goods_sell_factor
 	return maxi(1, floori(price))

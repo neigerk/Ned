@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeNode" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_node.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"grave_goods"
+display_name = "Grave Goods"
+chapter = "II. The Restless Dead"
+effect_text = "Start every run with 2 souls."
+flavor_text = "Ned wakes up with a couple of souls in his pocket. He tries not to think about whose."
+grid_position = Vector2(1, 2)
+requires = Array[StringName]([&"dense_marrow", &"quickening"])
+cost = Dictionary[StringName, int]({&"soul_ink": 5})
+effects = Dictionary[StringName, float]({&"starting_souls": 2.0})

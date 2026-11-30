@@ -23,7 +23,10 @@ func _ready() -> void:
 
 ## Shows the card for `tile` next to the cursor, or hides it if there's nothing to say.
 func show_tile(run: RunState, tile: TileModel, mouse_position: Vector2) -> void:
-	if tile == null or (tile.state == TileModel.State.WILD and not tile.has_loot()):
+	var posted: Array[UndeadRecord] = []
+	if tile != null:
+		posted = run.undead_posted_at(tile.coords)
+	if tile == null or (tile.state == TileModel.State.WILD and not tile.has_loot() and posted.is_empty() and not tile.bone_wall):
 		visible = false
 		return
 	_title.text = tile.state_name()
@@ -33,7 +36,7 @@ func show_tile(run: RunState, tile: TileModel, mouse_position: Vector2) -> void:
 	if tile.state == TileModel.State.HOUSE:
 		hp = run.house_hp
 		max_hp = run.config.house_max_hp
-	elif tile.is_worked():
+	elif tile.is_worked() or tile.state == TileModel.State.STRUCTURE:
 		hp = tile.hp
 		max_hp = tile.max_hp
 	_health_row.visible = hp >= 0.0
@@ -52,12 +55,43 @@ func show_tile(run: RunState, tile: TileModel, mouse_position: Vector2) -> void:
 			detail = "%s, growing %d/%d" % [tile.crop.display_name, tile.stage, tile.crop.growth_stages]
 		TileModel.State.MATURE:
 			detail = "%s, ripe! Worth about %d gold" % [tile.crop.display_name, tile.crop.sell_value]
+		TileModel.State.STRUCTURE:
+			detail = tile.building.description
+			if tile.building.crypt_capacity > 0:
+				detail = "Hiding %d of %d undead (all Crypts)" % [run.crypt_occupancy(), run.crypt_capacity()]
+			if tile.building.obstacle:
+				var drops: PackedStringArray = []
+				for item_id in tile.building.clear_drops:
+					drops.append("%d %s" % [tile.building.clear_drops[item_id], run.loot_name(item_id)])
+				detail = "In the way. Clear it (Repair key, %d damage a go) or let a battle break it, for %s." % [
+					roundi(run.config.obstacle_clear_damage), ", ".join(drops)]
+			if tile.dormant:
+				detail = "Dormant: Ned couldn't spare its %d soul%s. It does nothing and crumbles each season until paid." % [
+					tile.building.soul_upkeep, "" if tile.building.soul_upkeep == 1 else "s"]
+		TileModel.State.HOUSE:
+			var renovation := run.current_renovation()
+			if renovation != null:
+				detail = "Bone Renovations %d/4: %s. Repairs up to %d HP after each wave for up to %d soul%s." % [
+					run.renovation_stage, renovation.display_name, roundi(renovation.repair_per_wave),
+					renovation.repair_souls, "" if renovation.repair_souls == 1 else "s"]
+				if run.house_thorns() > 0.0:
+					detail += "
+Thorns: %d damage to any troop that strikes the house." % roundi(run.house_thorns())
+	if tile.bone_wall:
+		detail = "A Bone Wall stands here for now." if detail == "" else detail + "\nA Bone Wall stands here for now."
+	for record in posted:
+		var line := ""
+		if record.is_laborer():
+			line = "%s (works here)" % record.data.display_name
+		else:
+			line = "%s %d/%d (guarding)" % [record.data.display_name, ceili(record.hp), ceili(record.max_hp)]
+		detail = line if detail == "" else detail + "\n" + line
 	_detail.text = detail
 	_detail.visible = detail != ""
 
 	var items: PackedStringArray = []
 	for item_id in tile.loot:
-		items.append("%s ×%d" % [Items.display_name(item_id), tile.loot[item_id]])
+		items.append("%s ×%d" % [run.loot_name(item_id), tile.loot[item_id]])
 	_items.text = "On the ground: " + ", ".join(items)
 	_items.visible = not items.is_empty()
 

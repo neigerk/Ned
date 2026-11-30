@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="UndeadData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/undead_data.gd" id="1_undead"]
+
+[resource]
+script = ExtResource("1_undead")
+id = &"skeleton_shieldbearer"
+display_name = "Skeleton Shieldbearer"
+role = 0
+recipe = Dictionary[StringName, int]({&"souls": 1, &"dwarf_bones": 3})
+control_cost = 1
+max_hp = 70.0
+damage = 4.0
+attack_range = 0.5
+attack_cooldown = 1.2
+aggro_range = 6.0
+move_speed = 2.3
+radius = 0.4
+guard_radius = 4.0
+kin_bones = &"dwarf_bones"
+tills_per_season = 0
+body_color = Color(0.78, 0.74, 0.66, 1)
+head_color = Color(0.88, 0.85, 0.76, 1)
+body_scale = 0.9
+trample_dps = 0.0
+combat_crop_damage = 0.0
+bone_count = 1

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeNode" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_node.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"tireless_flesh"
+display_name = "Tireless Flesh"
+chapter = "I. The Mortal Coil"
+effect_text = "+10 energy every season (one more action)."
+flavor_text = "Sleep is for the living. Mostly."
+grid_position = Vector2(0, 1)
+requires = Array[StringName]([&"stubborn_heart"])
+cost = Dictionary[StringName, int]({&"soul_ink": 10})
+effects = Dictionary[StringName, float]({&"max_energy": 10.0})

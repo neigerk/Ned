@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeNode" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_node.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"withering_word"
+display_name = "Withering Word"
+chapter = "V. Incantations"
+effect_text = "Teaches Wither: a patch of blight that slows and hurts everyone in it."
+flavor_text = "Ned practised on the weeds first. The weeds are fine. The weeds are scared of him."
+grid_position = Vector2(5, 0)
+requires = Array[StringName]([&"deep_well"])
+cost = Dictionary[StringName, int]({&"soul_ink": 5})
+effects = Dictionary[StringName, float]({})

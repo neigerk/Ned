@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="UndeadData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/undead_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"ghoul_gatherer"
+display_name = "Ghoul Gatherer"
+role = 1
+recipe = Dictionary[StringName, int]({&"souls": 1, &"any_bones": 3})
+control_cost = 1
+max_hp = 20.0
+damage = 2.0
+move_speed = 2.2
+radius = 0.35
+guard_radius = 0.0
+harvests_per_season = 1
+look = 3
+body_color = Color(0.4, 0.36, 0.5, 1)
+head_color = Color(0.55, 0.5, 0.62, 1)
+body_scale = 1.0
+trample_dps = 0.0
+combat_crop_damage = 0.0
+bone_count = 1
+unlock_id = &"ghoulish_help"

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeNode" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_node.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"soft_words"
+display_name = "Soft Words"
+chapter = "IV. Whispers"
+effect_text = "Factions lose 25% less reputation over Ned's undead."
+flavor_text = "\"He's not a skeleton, he's my cousin. He's just very thin.\""
+grid_position = Vector2(3, 0)
+requires = Array[StringName]([])
+cost = Dictionary[StringName, int]({&"soul_ink": 5})
+effects = Dictionary[StringName, float]({&"undead_disdain_multiplier": -0.25})

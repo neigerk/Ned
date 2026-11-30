@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="UndeadData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/undead_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"risen_corpse"
+display_name = "Risen Corpse"
+role = 0
+recipe = Dictionary[StringName, int]({&"souls": 1})
+control_cost = 0
+summonable = false
+max_hp = 25.0
+damage = 5.0
+attack_range = 0.5
+attack_cooldown = 1.2
+move_speed = 2.4
+radius = 0.36
+guard_radius = 7.0
+look = 1
+body_color = Color(0.45, 0.6, 0.38, 1)
+head_color = Color(0.55, 0.68, 0.45, 1)
+body_scale = 1.0
+trample_dps = 0.0
+combat_crop_damage = 0.0
+bone_count = 1

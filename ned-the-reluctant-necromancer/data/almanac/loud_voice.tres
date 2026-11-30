@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeNode" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_node.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"loud_voice"
+display_name = "Loud Voice"
+chapter = "Thick Skin"
+effect_text = "Shout reaches 3 units farther and recovers 3 seconds sooner."
+flavor_text = "\"OI! NOT THE CABBAGES!\""
+grid_position = Vector2(3, 2)
+requires = Array[StringName]([&"fleet_foot", &"light_pack"])
+cost = Dictionary[StringName, int]({&"winter_kale": 2, &"stonecap": 1})
+effects = Dictionary[StringName, float]({&"shout_radius": 3.0, &"shout_cooldown": -3.0})

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeNode" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_node.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"tough_hide"
+display_name = "Tough Hide"
+chapter = "Thick Skin"
+effect_text = "+25 max HP for Ned."
+flavor_text = "Years of farming have made him leathery."
+grid_position = Vector2(3, 0)
+requires = Array[StringName]([])
+cost = Dictionary[StringName, int]({&"potato": 1, &"carrot": 1})
+effects = Dictionary[StringName, float]({&"ned_max_hp": 25.0})

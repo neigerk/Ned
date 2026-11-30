@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeNode" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_node.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"bumper_crop"
+display_name = "Bumper Crop"
+chapter = "Green Thumb"
+effect_text = "25% chance a harvest yields one extra crop."
+flavor_text = "Two for one. Don't ask the second one where it came from."
+grid_position = Vector2(0, 2)
+requires = Array[StringName]([&"sturdy_stalks", &"market_gardener"])
+cost = Dictionary[StringName, int]({&"wheat": 3})
+effects = Dictionary[StringName, float]({&"bonus_harvest_chance": 0.25})

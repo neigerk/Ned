@@ -40,7 +40,35 @@ func _initialize() -> void:
 	_test_rumors()
 	_test_repairs()
 	_test_victory()
+	_test_summoning()
+	_test_posting_and_crypt()
+	_test_buildings()
+	_test_undead_reputation()
+	_test_laborers()
+	_test_souls_and_mana()
+	_test_undead_heal_and_death()
+	_test_nav_structures()
 	_test_shipped_data()
+	_test_upgrade_nodes()
+	_test_meta_progress()
+	_test_almanac()
+	_test_upgrade_hooks()
+	_test_run_end()
+	_test_shipped_webs()
+	_test_unlocks()
+	_test_m5_buildings()
+	_test_upkeep()
+	_test_renovations()
+	_test_ghoul()
+	_test_tradesmen_and_citizens()
+	_test_smart_pairing()
+	_test_spells_core()
+	_test_shipped_m5_data()
+	_test_obstacles()
+	_test_troop_goods()
+	_test_field_repair_cost()
+	_test_build_site()
+	_test_house_thorns()
 	print("%d checks, %d failures" % [_checks, _failures])
 	print("ALL TESTS PASSED" if _failures == 0 else "TESTS FAILED")
 	quit(1 if _failures > 0 else 0)
@@ -77,7 +105,16 @@ func _make_run() -> RunState:
 	config.starting_seeds[&"potato"] = 2
 	config.starting_seeds[&"wheat"] = 1
 	var crop_list: Array[CropData] = [_crop(&"potato", S.SPRING, 2), _crop(&"wheat", S.SUMMER, 3)]
-	return RunState.new(config, crop_list)
+	return _must_exist(RunState.new(config, crop_list))
+
+
+## If a game script fails to compile, .new() returns null and every later check would be skipped
+## or crash quietly. Make that a loud failure instead.
+func _must_exist(run: RunState) -> RunState:
+	if run == null:
+		_failures += 1
+		printerr("FAIL: RunState couldn't be created. Is there a script error above?")
+	return run
 
 
 ## Plays through one wave with nothing happening in it.
@@ -381,7 +418,27 @@ func _faction(id: StringName, dir: Vector2i, rival: StringName, cost: float, see
 	faction.materials_sold = material_ids
 	faction.specialty = specialty
 	faction.specialty_strength = 90.0
+	# Disdain for undead, as in the shipped data.
+	var disdain := {&"humans": [2.0, 2.0], &"elves": [2.0, 2.0], &"orcs": [0.5, 0.5], &"dwarves": [1.0, 2.0]}
+	var race := {&"humans": &"human_bones", &"elves": &"elf_bones", &"orcs": &"orc_bones", &"dwarves": &"dwarf_bones"}
+	faction.undead_disdain = disdain[id][0]
+	faction.kin_disdain = disdain[id][1]
+	faction.kin_bones = race[id]
 	return faction
+
+
+func _undead_type(id: StringName, recipe: Dictionary, kin: StringName, laborer := false) -> UndeadData:
+	var undead_type := UndeadData.new()
+	undead_type.id = id
+	undead_type.display_name = String(id).capitalize()
+	for key in recipe:
+		undead_type.recipe[key] = recipe[key]
+	undead_type.kin_bones = kin
+	undead_type.max_hp = 30.0
+	if laborer:
+		undead_type.role = UndeadData.Role.LABORER
+		undead_type.tills_per_season = 1
+	return undead_type
 
 
 ## A run with four test factions mirroring the real setup, a fixed random seed, and default tuning.
@@ -403,7 +460,20 @@ func _make_world_run() -> RunState:
 		_faction(&"orcs", Vector2i(0, 1), &"humans", 3.0, none, [&"stone", &"thatch"] as Array[StringName], &"orcish_hide"),
 		_faction(&"dwarves", Vector2i(-1, 0), &"elves", 3.0, none, [&"stone", &"metal"] as Array[StringName], &"dwarven_steel"),
 	]
-	return RunState.new(config, crop_list, faction_list, 1234)
+	var undead_list: Array[UndeadData] = [
+		_undead_type(&"footman", {&"souls": 1, &"human_bones": 3}, &"human_bones"),
+		_undead_type(&"shieldbearer", {&"souls": 1, &"dwarf_bones": 3}, &"dwarf_bones"),
+		_undead_type(&"tiller", {&"souls": 1, &"any_bones": 2}, &"", true),
+	]
+	var crypt := BuildingData.new()
+	crypt.id = &"crypt"
+	crypt.display_name = "Crypt"
+	crypt.build_cost[&"stone"] = 4
+	crypt.build_cost[&"wood"] = 3
+	crypt.max_hp = 100.0
+	crypt.crypt_capacity = 2
+	var building_list: Array[BuildingData] = [crypt]
+	return _must_exist(RunState.new(config, crop_list, faction_list, 1234, undead_list, building_list))
 
 
 func _test_reputation_setup() -> void:
@@ -633,6 +703,220 @@ func _test_victory() -> void:
 	_check(run.won and run.phase == P.GAME_OVER and outcomes == [true], "Allied with the last faction standing wins the run")
 
 
+# --- Necromancy (Milestone 3) ------------------------------------------------
+
+const SUMMON := RunState.Action.SUMMON
+const BUILD := RunState.Action.BUILD
+
+
+func _test_summoning() -> void:
+	var run := _make_world_run()
+	var c := Vector2i(0, 0)
+	_check(run.check_action(SUMMON, c, &"footman") != "", "summoning needs souls and bones")
+	run.souls = 2
+	run.materials[&"human_bones"] = 2
+	_check(run.check_action(SUMMON, c, &"footman").contains("Human Bones"), "the error says which bones are missing")
+	run.materials[&"human_bones"] = 3
+	_check(run.perform_action(SUMMON, c, &"footman") == "", "can summon with enough souls and bones")
+	_check(run.undead.size() == 1 and run.undead[0].post == c and run.undead[0].kin == &"human_bones", "the undead guards the tile it was raised on")
+	_check(run.souls == 1 and run.materials[&"human_bones"] == 0 and run.energy == 20, "summoning spends souls, bones and energy")
+	_check(run.check_action(SUMMON, run.field.house_coords, &"footman") != "", "can't summon inside the house")
+
+	# "Any bones" recipes take from the biggest pile, and the undead takes that race.
+	run.souls = 5
+	run.materials[&"orc_bones"] = 4
+	run.materials[&"human_bones"] = 1
+	run.perform_action(SUMMON, Vector2i(1, 0), &"tiller")
+	_check(run.materials[&"orc_bones"] == 2 and run.materials[&"human_bones"] == 1, "any-bones recipes use the biggest pile first")
+	_check(run.undead[1].kin == &"orc_bones", "a mixed-bone undead takes the race of most of its bones")
+
+	# Control limit (3).
+	run.energy = 30
+	run.materials[&"human_bones"] = 9
+	run.perform_action(SUMMON, Vector2i(2, 0), &"footman")
+	_check(run.control_used() == 3, "three undead fill the control limit")
+	_check(run.check_action(SUMMON, Vector2i(3, 0), &"footman").contains("control"), "can't raise more than the control limit")
+
+
+func _test_posting_and_crypt() -> void:
+	var run := _make_world_run()
+	run.souls = 3
+	run.materials[&"human_bones"] = 9
+	run.perform_action(SUMMON, Vector2i(0, 0), &"footman")
+	var footman := run.undead[0]
+	_check(run.post_undead(footman.id, Vector2i(2, 2)) == "" and footman.post == Vector2i(2, 2), "undead can be re-posted for free")
+	_check(run.energy == 20, "re-posting costs no energy")
+	_check(run.post_undead(footman.id, run.field.house_coords) != "", "undead can't stand inside the house")
+	_check(run.hide_in_crypt(footman.id) != "", "hiding needs a Crypt")
+	run.materials[&"stone"] = 4
+	run.materials[&"wood"] = 3
+	_check(run.perform_action(BUILD, Vector2i(5, 5), &"crypt") == "", "can build a Crypt with the materials")
+	_check(run.hide_in_crypt(footman.id) == "" and footman.in_crypt, "undead can hide in the Crypt")
+	_check(run.visible_undead().is_empty(), "hidden undead aren't visible")
+	run.energy = 30
+	run.perform_action(SUMMON, Vector2i(0, 1), &"footman")
+	run.perform_action(SUMMON, Vector2i(0, 2), &"footman")
+	run.hide_in_crypt(run.undead[1].id)
+	_check(run.hide_in_crypt(run.undead[2].id).contains("full"), "the Crypt has a capacity (2 here)")
+	_check(run.post_undead(footman.id, Vector2i(3, 5)) == "" and not footman.in_crypt, "posting an undead brings it out of the Crypt")
+	_check(run.post_undead(footman.id, Vector2i(5, 5)) != "", "undead can't stand inside a building")
+	run.start_wave()
+	_check(run.post_undead(footman.id, Vector2i(1, 1)) == RunState.WAVE_IN_PROGRESS, "undead can't be re-posted mid-wave")
+
+
+func _test_buildings() -> void:
+	var run := _make_world_run()
+	var c := Vector2i(5, 5)
+	_check(run.check_action(BUILD, c, &"crypt").contains("Stone"), "building needs materials")
+	run.materials[&"stone"] = 8
+	run.materials[&"wood"] = 6
+	run.field.get_tile(Vector2i(2, 4)).till(40.0)
+	run.field.get_tile(Vector2i(2, 4)).plant(run.crops[&"potato"])
+	_check(run.check_action(BUILD, Vector2i(2, 4), &"crypt") != "", "can't build over a growing crop")
+	run.souls = 1
+	run.materials[&"human_bones"] = 3
+	run.perform_action(SUMMON, Vector2i(4, 5), &"footman")
+	_check(run.check_action(BUILD, Vector2i(4, 5), &"crypt") != "", "can't build where an undead stands")
+	run.perform_action(BUILD, c, &"crypt")
+	var tile := run.field.get_tile(c)
+	_check(tile.state == T.STRUCTURE and tile.state_name() == "Crypt" and tile.hp == 100.0, "the Crypt stands on its tile")
+	_check(run.materials[&"stone"] == 4 and run.materials[&"wood"] == 3, "building spends the materials")
+	_check(run.check_action(RunState.Action.TILL, c) != "" and run.check_action(SUMMON, c, &"footman") != "", "nothing else can happen on a building's tile")
+
+	run.hide_in_crypt(run.undead[0].id)
+	run.start_wave()
+	run.damage_structure(c, 40.0)
+	_check(tile.hp == 60.0, "fighting damages buildings")
+	run.damage_structure(c, 100.0)
+	_check(tile.state == T.WILD and tile.building == null, "a destroyed building leaves wild ground")
+	_check(not run.undead[0].in_crypt and run.undead[0].post == c, "undead in a collapsed Crypt stumble out onto the rubble")
+	run.resolve_wave()
+
+	run.post_undead(run.undead[0].id, Vector2i(0, 0))  # Off the rubble, so the Crypt can go back up.
+	_check(run.perform_action(BUILD, c, &"crypt") == "", "the Crypt can be rebuilt")
+	tile.hp = 30.0
+	run.energy = 30
+	run.materials[&"stone"] = 2
+	run.materials[&"wood"] = 1
+	_check(run.check_action(RunState.Action.REPAIR, c).contains("Wood"), "a repair needs half the build materials, rounded up (3 wood -> 2)")
+	run.materials[&"wood"] = 2
+	_check(run.perform_action(RunState.Action.REPAIR, c) == "" and tile.hp == 100.0, "repairing a building restores it fully")
+	_check(run.materials[&"stone"] == 0 and run.materials[&"wood"] == 0, "the repair spent 2 stone and 2 wood")
+
+
+func _test_undead_reputation() -> void:
+	var run := _make_world_run()
+	var l := run.ledger
+	run.souls = 5
+	run.materials[&"human_bones"] = 3
+	run.materials[&"dwarf_bones"] = 3
+	run.perform_action(SUMMON, Vector2i(0, 0), &"footman")
+	run.perform_action(SUMMON, Vector2i(1, 0), &"shieldbearer")
+	run.start_wave()  # Humans vs Orcs see a human and a dwarf undead.
+	_check(is_equal_approx(l.reputation(&"humans", FactionLedger.NED), -4.0), "Humans lose 2 per visible undead")
+	_check(is_equal_approx(l.reputation(&"orcs", FactionLedger.NED), -1.0), "Orcs barely mind (0.5 each)")
+	_check(is_equal_approx(run.current_wave.undead_seen[&"humans"], 4.0), "the wave records what each side saw")
+	_check(is_equal_approx(l.reputation(&"dwarves", FactionLedger.NED), 0.0), "factions not in the wave see nothing")
+	run.resolve_wave()
+
+	var run2 := _make_world_run()
+	run2.souls = 5
+	run2.materials[&"dwarf_bones"] = 3
+	run2.materials[&"human_bones"] = 3
+	run2.perform_action(SUMMON, Vector2i(0, 0), &"shieldbearer")
+	run2.perform_action(SUMMON, Vector2i(1, 0), &"footman")
+	var pair: Array[StringName] = [&"dwarves", &"elves"]
+	run2.next_wave_factions = pair
+	run2.ledger.set_reputation(&"dwarves", FactionLedger.NED, -47.0)
+	run2.start_wave()
+	_check(is_equal_approx(run2.ledger.reputation(&"dwarves", FactionLedger.NED), -50.0), "Dwarves lose 2 per undead dwarf and 1 per other undead")
+	_check(run2.current_wave.hostile[&"dwarves"], "seeing undead can tip a faction into hostility that same wave")
+	run2.undead_killed_troop(&"elves")
+	_check(is_equal_approx(run2.ledger.reputation(&"elves", FactionLedger.NED), -6.0), "undead killing a faction's troop costs 2 more")
+
+	var run3 := _make_world_run()
+	run3.souls = 1
+	run3.materials[&"human_bones"] = 3
+	run3.materials[&"stone"] = 4
+	run3.materials[&"wood"] = 3
+	run3.perform_action(SUMMON, Vector2i(0, 0), &"footman")
+	run3.perform_action(BUILD, Vector2i(5, 5), &"crypt")
+	run3.hide_in_crypt(run3.undead[0].id)
+	run3.start_wave()
+	_check(run3.ledger.reputation(&"humans", FactionLedger.NED) == 0.0, "undead hidden in the Crypt aren't seen")
+
+
+func _test_laborers() -> void:
+	var run := _make_world_run()
+	run.souls = 1
+	run.materials[&"orc_bones"] = 2
+	run.perform_action(SUMMON, Vector2i(0, 6), &"tiller")
+	_check(run.visible_undead().is_empty(), "laborers don't count as visible undead")
+	var result := _pass_season(run)
+	_check(result.tilled.size() == 1, "a Zombie Tiller tills one tile per season")
+	_check(run.field.get_tile(Vector2i(0, 6)).state == T.TILLED, "it starts with its own tile")
+	result = _pass_season(run)
+	var next: Vector2i = result.tilled[0]
+	_check(maxi(absi(next.x), absi(next.y - 6)) == 1, "then the nearest wild tile (got %s)" % next)
+
+
+func _test_souls_and_mana() -> void:
+	var run := _make_world_run()
+	run.harvest_soul()
+	run.harvest_soul(2)
+	_check(run.souls == 3, "souls are harvested")
+	_check(run.mana == 0.0, "no mana between waves")
+	run.start_wave()
+	_check(run.mana == 30.0, "mana refills when a wave starts")
+	_check(run.spend_mana(15.0) and run.mana == 15.0, "spells spend mana")
+	_check(not run.spend_mana(20.0) and run.mana == 15.0, "can't overspend mana")
+	run.regen_mana(100.0)
+	_check(run.mana == 30.0, "mana regenerates up to the cap")
+
+
+func _test_undead_heal_and_death() -> void:
+	var run := _make_world_run()
+	run.souls = 1
+	run.materials[&"human_bones"] = 3
+	run.perform_action(SUMMON, Vector2i(2, 2), &"footman")
+	var record := run.undead[0]
+	run.start_wave()
+	record.hp = 5.0
+	run.resolve_wave()
+	_check(record.hp == 30.0, "undead heal fully between waves")
+	run.start_wave()
+	run.undead_destroyed(record.id, Vector2i(3, 2))
+	_check(run.undead.is_empty() and run.control_used() == 0, "a destroyed undead is gone for good")
+	_check(run.field.get_tile(Vector2i(3, 2)).loot.get(&"human_bones", 0) == 1, "it leaves a bone where it fell")
+
+
+func _test_nav_structures() -> void:
+	var run := _make_world_run()
+	var nav := FieldNav.new(run.field)
+	var c := Vector2i(1, 3)
+	run.materials[&"stone"] = 4
+	run.materials[&"wood"] = 3
+	run.perform_action(BUILD, c, &"crypt")
+	_check(not nav.is_tile_blocked(c), "nav doesn't know about the building until synced")
+	nav.sync_tile(c)
+	_check(nav.is_tile_blocked(c) and nav.is_tile_blocked(run.field.house_coords), "buildings block movement like the house")
+	var from := nav.tile_to_world(Vector2i(0, 3))
+	var to := nav.tile_to_world(Vector2i(2, 3))
+	_check(not nav.has_line_of_sight(from, to, 0.35), "a building blocks the straight line past it")
+	var path := nav.find_path(from, to, 0.35)
+	var clear := not path.is_empty()
+	var previous := from
+	for point in path:
+		if not nav.has_line_of_sight(previous, point, 0.3):
+			clear = false
+		previous = point
+	_check(clear, "routes go around buildings")
+	run.start_wave()
+	run.damage_structure(c, 999.0)
+	nav.sync_tile(c)
+	_check(not nav.is_tile_blocked(c), "a destroyed building stops blocking")
+
+
 func _test_shipped_data() -> void:
 	var config := load("res://data/game_config.tres") as GameConfig
 	_check(config != null, "game_config.tres loads as GameConfig")
@@ -683,9 +967,782 @@ func _test_shipped_data() -> void:
 		_check(faction_ids.has(faction_id), "first-wave faction %s exists" % faction_id)
 	for crop: CropData in crop_list:
 		_check(crop.seed_price >= 1 and crop.seed_price < crop.sell_value, "%s seeds cost less than the crop sells for" % crop.id)
+	var undead_list := UndeadData.load_all()
+	_check(undead_list.size() == 7, "all 7 undead types load (got %d)" % undead_list.size())
+	var laborers := 0
+	var summonable := 0
+	for undead_type in undead_list:
+		_check(undead_type.recipe.get(UndeadData.SOULS, 0) >= 1, "%s costs at least one soul" % undead_type.id)
+		for key in undead_type.recipe:
+			_check(key == UndeadData.SOULS or key == UndeadData.ANY_BONES or Items.is_bones(key), "%s's recipe uses real ingredients (%s)" % [undead_type.id, key])
+		if undead_type.summonable:
+			summonable += 1
+		if undead_type.is_laborer():
+			laborers += 1
+			_check(undead_type.tills_per_season + undead_type.harvests_per_season > 0, "laborer %s does some work" % undead_type.id)
+		else:
+			_check(undead_type.max_hp > 0 and undead_type.damage > 0 and undead_type.guard_radius > 0, "%s can fight" % undead_type.id)
+	_check(laborers == 2, "there are two laborers (Zombie Tiller, Ghoul Gatherer)")
+	_check(summonable == 6, "six undead can be summoned; the Risen Corpse only comes from its spell")
+	var archer: UndeadData = null
+	for undead_type in undead_list:
+		if undead_type.id == &"skeleton_archer":
+			archer = undead_type
+	_check(archer != null and archer.ranged and archer.attack_range > 3.0 and archer.kin_bones == &"elf_bones",
+		"the Skeleton Archer shoots from range and is raised from elf bones")
+	var building_list := BuildingData.load_all()
+	_check(building_list.size() == 12, "all 6 buildings, 2 obstacles and 4 Bone Renovations load (got %d)" % building_list.size())
+	var stages: Array[int] = []
+	for building in building_list:
+		for item_id in building.build_cost:
+			_check(Items.get_item(item_id) != null, "the %s is built from real materials (%s)" % [building.id, item_id])
+		if building.is_renovation():
+			stages.append(building.renovation_stage)
+			_check(building.repair_per_wave > 0.0 and building.repair_souls > 0, "renovation %s repairs the house for souls" % building.id)
+	var expected_stages: Array[int] = [1, 2, 3, 4]
+	_check(stages == expected_stages, "the four Bone Renovations come in order (got %s)" % [stages])
+	_check(building_list[0].renovation_stage == 0 and building_list[building_list.size() - 1].renovation_stage == 4,
+		"buildings are listed before renovations")
+	for faction: FactionData in faction_list:
+		_check(Items.is_bones(faction.kin_bones), "%s have a race of bones for disdain" % faction.id)
+	var dwarves: FactionData = faction_ids[&"dwarves"]
+	_check(dwarves.disdain_for(&"dwarf_bones") == 2.0 and dwarves.disdain_for(&"human_bones") == 1.0, "Dwarves: -2 per undead dwarf, -1 per other undead (GDD §8.3)")
 	var run := RunState.new(config, crop_list, faction_list)
 	for coords in config.starting_tilled:
 		_check(run.field.get_tile(coords) != null, "starting tilled tile %s is on the field" % coords)
 		_check(coords != run.field.house_coords, "starting tilled tile isn't the house")
 	_check(run.field.in_bounds(config.ned_start_tile), "Ned starts on the field")
 	_check(config.ned_start_tile != run.field.house_coords, "Ned doesn't start inside the house")
+
+
+# --- Milestone 4: the run loop ---------------------------------------------
+
+func _page(id: StringName, cost: Dictionary, effects: Dictionary, requires: Array[StringName] = []) -> UpgradeNode:
+	var node := UpgradeNode.new()
+	node.id = id
+	node.display_name = String(id).capitalize()
+	node.requires = requires
+	for key in cost:
+		node.cost[key] = cost[key]
+	for key in effects:
+		node.effects[key] = effects[key]
+	return node
+
+
+func _test_upgrade_nodes() -> void:
+	var config := GameConfig.new()
+	_page(&"a", {}, {&"control_limit": 1.0, &"max_mana": 2.5, &"rumors_known_at_season_start": 1.0, &"till_cost": -5.0}).apply_to(config)
+	_check(config.control_limit == 4 and config.max_mana == 32.5, "upgrades add to int and float settings")
+	_check(config.rumors_known_at_season_start and config.till_cost == 5, "upgrades switch on flags and lower costs")
+	var root := _page(&"root", {}, {})
+	var leaf_requires: Array[StringName] = [&"x", &"root"]
+	var leaf := _page(&"leaf", {}, {}, leaf_requires)
+	var none: Array[StringName] = []
+	var owned: Array[StringName] = [&"root"]
+	_check(root.is_available(none), "a page with no neighbours is available from the start")
+	_check(not leaf.is_available(none) and leaf.is_available(owned), "a page opens once ANY neighbour is owned")
+
+
+func _test_meta_progress() -> void:
+	var base := GameConfig.new()
+	var after_heart: Array[StringName] = [&"heart"]
+	var tome: Dictionary[StringName, UpgradeNode] = {
+		&"heart": _page(&"heart", {&"soul_ink": 4}, {&"ned_max_hp": 25.0}),
+		&"flesh": _page(&"flesh", {&"soul_ink": 10}, {&"max_energy": 10.0}, after_heart),
+	}
+	var meta := MetaProgress.new()
+	_check(meta.check_unlock(tome[&"heart"]).contains("Soul Ink"), "Tome pages cost Soul Ink")
+	meta.record_run(5, 3)
+	_check(meta.soul_ink == 5 and meta.runs_finished == 1 and meta.best_waves == 3, "a finished run banks its Soul Ink")
+	_check(meta.check_unlock(tome[&"flesh"]) != "", "Tome pages need a written neighbour first")
+	_check(meta.unlock(tome[&"heart"]) == "" and meta.soul_ink == 1, "writing a page spends Soul Ink")
+	_check(meta.unlock(tome[&"heart"]) != "", "a page can't be written twice")
+	var config := meta.build_run_config(base, tome)
+	_check(config.ned_max_hp == base.ned_max_hp + 25.0, "a new run starts with the Tome's upgrades")
+	_check(base.ned_max_hp == 100.0 and config != base, "building a run config never changes the base config")
+	var saved: Variant = JSON.parse_string(JSON.stringify(meta.to_dict()))
+	var copy := MetaProgress.from_dict(saved)
+	_check(copy.soul_ink == 1 and copy.unlocked == meta.unlocked and copy.runs_finished == 1, "the Tome survives a save and load")
+	_check(MetaProgress.from_dict({}).soul_ink == 0, "a missing or empty save is a blank Tome")
+
+
+func _make_almanac_run() -> RunState:
+	var run := _make_run()
+	var after_hoe: Array[StringName] = [&"hoe"]
+	run.almanac = {
+		&"hoe": _page(&"hoe", {&"potato": 2}, {&"till_cost": -5.0}),
+		&"grit": _page(&"grit", {&"wheat": 1, &"gold": 3, &"wood": 1}, {&"max_energy": 10.0, &"ned_max_hp": 20.0}, after_hoe),
+		&"stalks": _page(&"stalks", {}, {&"crop_hp_multiplier": 1.0}),
+	}
+	return run
+
+
+func _test_almanac() -> void:
+	var run := _make_almanac_run()
+	_check(run.check_almanac(&"hoe").contains("Potato"), "Almanac pages cost harvested crops")
+	run.harvested[&"potato"] = 3
+	_check(run.check_almanac(&"grit").contains("neighbouring"), "Almanac pages need a learned neighbour")
+	_check(run.learn_almanac(&"hoe") == "" and run.harvested[&"potato"] == 1, "learning a page spends its crops")
+	_check(run.action_cost(A.TILL) == 5, "a learned page changes the run at once (cheaper tilling)")
+	_check(run.learn_almanac(&"hoe") != "", "a page can't be learned twice")
+	run.harvested[&"wheat"] = 1
+	run.gold = 3
+	run.materials[&"wood"] = 1
+	run.energy = 10
+	run.ned_hp = 50.0
+	_check(run.learn_almanac(&"grit") == "", "pages can cost crops, gold and materials together")
+	_check(run.gold == 0 and run.harvested[&"wheat"] == 0 and run.materials[&"wood"] == 0, "all of it is paid")
+	_check(run.max_energy == 40 and run.energy == 20, "more max energy also tops up this season's energy")
+	_check(run.config.ned_max_hp == 120.0 and run.ned_hp == 70.0, "more max HP also heals Ned by the same amount")
+	run.perform_action(A.SOW, Vector2i(2, 4), &"potato")
+	var tile := run.field.get_tile(Vector2i(2, 4))
+	tile.hp = 4.0
+	run.learn_almanac(&"stalks")
+	_check(tile.max_hp == 20.0 and tile.hp == 8.0, "tougher crops also toughen the ones already planted")
+	var other := _make_almanac_run()
+	other.start_wave()
+	_check(other.check_almanac(&"stalks") == RunState.WAVE_IN_PROGRESS, "the Almanac is studied between waves only")
+
+
+func _test_upgrade_hooks() -> void:
+	var run := _make_run()
+	run.config.bonus_harvest_chance = 1.0
+	run.config.bonus_growth_chance = 1.0
+	run.config.crop_hp_multiplier = 2.0
+	run.perform_action(A.SOW, Vector2i(2, 4), &"potato")
+	_check(run.field.get_tile(Vector2i(2, 4)).max_hp == 20.0, "crops are planted with the crop HP multiplier")
+	_pass_season(run)
+	_check(run.field.get_tile(Vector2i(2, 4)).state == T.MATURE, "a bonus growth stage can ripen a crop early")
+	run.perform_action(A.HARVEST, Vector2i(2, 4))
+	_check(run.harvested.get(&"potato", 0) == 2, "a bonus harvest yields an extra crop")
+	_check(run.action_cost(A.SOW) == 10, "normal costs are untouched")
+	run.config.sow_cost = -20
+	_check(run.action_cost(A.SOW) == 0, "upgrades never make an action cost less than nothing")
+
+	var world := _make_world_run()
+	var price_before := Market.buy_price(world, &"humans", &"wood")
+	var sell_before := Market.sell_price(world, &"orcs", &"potato")
+	world.config.buy_price_multiplier = 0.5
+	world.config.crop_sell_multiplier = 2.0
+	_check(Market.buy_price(world, &"humans", &"wood") == ceili(price_before * 0.5), "the buy price multiplier lowers town prices")
+	_check(Market.sell_price(world, &"orcs", &"potato") == sell_before * 2, "the sell multiplier raises what towns pay")
+	world.config.undead_disdain_multiplier = 0.5
+	var rep := world.ledger.reputation(&"orcs", FactionLedger.NED)
+	world.undead_killed_troop(&"orcs")
+	_check(is_equal_approx(world.ledger.reputation(&"orcs", FactionLedger.NED), rep - 1.0), "the disdain multiplier softens undead reputation losses")
+	world.config.mana_per_soul = 5.0
+	world.start_wave()
+	world.spend_mana(20.0)
+	world.harvest_soul()
+	_check(world.mana == 15.0 and world.souls_harvested_total == 1, "souls give mana during a wave with Soul Siphon")
+	world.config.rumors_known_at_season_start = true
+	world.resolve_wave()
+	_check(world.rumor_known, "Ear to the Ground reveals the next matchup without a town trip")
+
+	var config := GameConfig.new()
+	config.starting_souls = 2
+	config.undead_hp_multiplier = 1.5
+	var crop_list: Array[CropData] = [_crop(&"potato", S.SPRING, 2)]
+	var undead_list: Array[UndeadData] = [_undead_type(&"footman", {&"souls": 1, &"human_bones": 3}, &"human_bones")]
+	var no_factions: Array[FactionData] = []
+	var strong := _must_exist(RunState.new(config, crop_list, no_factions, 1, undead_list))
+	_check(strong.souls == 2, "Grave Goods: the run starts with souls")
+	strong.materials[&"human_bones"] = 3
+	strong.perform_action(SUMMON, Vector2i(2, 2), &"footman")
+	var base_hp := undead_list[0].max_hp
+	_check(strong.undead.size() == 1 and strong.undead[0].max_hp == base_hp * 1.5 and strong.undead[0].hp == base_hp * 1.5,
+		"Dense Marrow: undead are raised tougher")
+
+
+func _test_run_end() -> void:
+	var run := _make_world_run()
+	run.config.ink_per_wave = 1
+	run.config.ink_per_soul = 1
+	run.config.ink_per_undead_raised = 2
+	run.config.ink_per_year = 3
+	_check(run.soul_ink_earned() == 0 and run.soul_ink_breakdown().is_empty(), "a run where nothing happened is worth nothing")
+	for i in 4:
+		_pass_season(run)
+	run.harvest_soul(3)
+	run.materials[&"human_bones"] = 3
+	run.perform_action(SUMMON, Vector2i(2, 2), &"footman")
+	_check(run.waves_survived == 4 and run.year == 2 and run.undead_raised_total == 1, "the run counts waves, years and undead raised")
+	_check(run.soul_ink_earned() == 4 + 3 + 2 + 3, "Soul Ink: 1 per wave, 1 per soul, 2 per undead, 3 per year (got %d)" % run.soul_ink_earned())
+	_check(run.soul_ink_breakdown().size() == 4, "each Soul Ink source gets its own line")
+	run.start_wave()
+	_check(run.give_up() == RunState.WAVE_IN_PROGRESS, "Ned can't give up in the middle of a wave")
+	run.resolve_wave()
+	_check(run.give_up() == "" and run.phase == P.GAME_OVER and run.gave_up and not run.won, "giving up ends the run")
+	_check(run.give_up() == RunState.RUN_OVER, "a finished run can't end twice")
+
+
+func _test_shipped_webs() -> void:
+	var tome := UpgradeNode.load_all(UpgradeNode.TOME_DIRECTORY)
+	var almanac := UpgradeNode.load_all(UpgradeNode.ALMANAC_DIRECTORY)
+	_check(tome.size() == 20, "all 20 Tome pages load (got %d)" % tome.size())
+	_check(almanac.size() == 12, "all 12 Almanac pages load (got %d)" % almanac.size())
+	_check_web("Tome", tome, true)
+	_check_web("Almanac", almanac, false)
+
+
+func _check_web(web_name: String, web: Dictionary[StringName, UpgradeNode], is_tome: bool) -> void:
+	var config := GameConfig.new()
+	var crop_ids := {}
+	for crop in CropDatabase.load_all():
+		crop_ids[crop.id] = true
+	var positions := {}
+	var unlocked_by := _content_unlock_ids()
+	for node_id: StringName in web:
+		var node := web[node_id]
+		_check(node.display_name != "" and node.effect_text != "" and node.chapter != "", "%s page %s has its text" % [web_name, node_id])
+		_check(not node.effects.is_empty() or unlocked_by.has(node_id), "%s page %s does something" % [web_name, node_id])
+		for property in node.effects:
+			var value: Variant = config.get(property)
+			_check(typeof(value) in [TYPE_INT, TYPE_FLOAT, TYPE_BOOL], "%s page %s changes a real setting (%s)" % [web_name, node_id, property])
+		_check(not node.cost.is_empty(), "%s page %s has a price" % [web_name, node_id])
+		for key in node.cost:
+			if is_tome:
+				_check(key == UpgradeNode.SOUL_INK, "Tome page %s costs only Soul Ink" % node_id)
+			else:
+				_check(key == UpgradeNode.GOLD or crop_ids.has(key) or Items.get_item(key) != null, "Almanac page %s costs real things (%s)" % [node_id, key])
+		for required in node.requires:
+			_check(web.has(required), "%s page %s grows from a real page (%s)" % [web_name, node_id, required])
+		_check(not positions.has(node.grid_position), "%s page %s has its own spot in the web" % [web_name, node_id])
+		positions[node.grid_position] = true
+	# Every page can be reached by buying pages one at a time from the roots.
+	var owned: Array[StringName] = []
+	var grew := true
+	while grew:
+		grew = false
+		for node_id: StringName in web:
+			if node_id not in owned and web[node_id].is_available(owned):
+				owned.append(node_id)
+				grew = true
+	_check(owned.size() == web.size(), "every %s page can be reached" % web_name)
+
+
+## unlock id -> the content it unlocks (shipped buildings, undead and spells).
+func _content_unlock_ids() -> Dictionary:
+	var ids := {}
+	for building in BuildingData.load_all():
+		if building.unlock_id != &"":
+			ids[building.unlock_id] = building.id
+	for undead_type in UndeadData.load_all():
+		if undead_type.unlock_id != &"":
+			ids[undead_type.unlock_id] = undead_type.id
+	for spell in SpellData.load_all():
+		if spell.unlock_id != &"":
+			ids[spell.unlock_id] = spell.id
+	return ids
+
+
+# --- Milestone 5: the vertical slice ---------------------------------------
+
+func _building(id: StringName, cost: Dictionary, props: Dictionary = {}) -> BuildingData:
+	var building := BuildingData.new()
+	building.id = id
+	building.display_name = String(id).capitalize()
+	for key in cost:
+		building.build_cost[key] = cost[key]
+	building.max_hp = 100.0
+	for key in props:
+		building.set(key, props[key])
+	return building
+
+
+func _spell(id: StringName, mana: float, target := SpellData.Target.POINT, unlock: StringName = &"") -> SpellData:
+	var spell := SpellData.new()
+	spell.id = id
+	spell.display_name = String(id).capitalize()
+	spell.mana_cost = mana
+	spell.target = target
+	spell.unlock_id = unlock
+	return spell
+
+
+## A world run with test versions of the Milestone 5 buildings, renovations and spells.
+func _make_m5_run() -> RunState:
+	var run := _make_world_run()
+	var list: Array[BuildingData] = [
+		_building(&"fence", {&"wood": 1}),
+		_building(&"trap", {&"metal": 1}, {"blocks_movement": false, "build_bones": 2, "trap_dps": 8.0}),
+		_building(&"lantern", {}, {"build_souls": 1, "soul_upkeep": 1, "soul_radius": 6.0, "unlock_id": &"lantern_page"}),
+		_building(&"ossuary", {}, {"build_bones": 2, "soul_upkeep": 2, "control_bonus": 2}),
+		_building(&"beams", {}, {"build_bones": 2, "build_souls": 1, "renovation_stage": 1, "repair_per_wave": 15.0, "repair_souls": 1}),
+		_building(&"shingles", {}, {"build_bones": 2, "renovation_stage": 2, "repair_per_wave": 30.0, "repair_souls": 3}),
+		_building(&"walls", {}, {"renovation_stage": 3, "repair_per_wave": 40.0, "repair_souls": 3,
+			"house_max_hp_bonus": 50.0, "unlock_id": &"walls_page"}),
+	]
+	for building in list:
+		run.buildings[building.id] = building
+	var spell_list: Array[SpellData] = [_spell(&"fear", 15.0), _spell(&"bone_wall", 20.0, SpellData.Target.TILE),
+		_spell(&"wither", 20.0, SpellData.Target.POINT, &"wither_page")]
+	for spell in spell_list:
+		run.spells[spell.id] = spell
+	return run
+
+
+func _test_unlocks() -> void:
+	var config := GameConfig.new()
+	_page(&"walls_page", {}, {}).apply_to(config)
+	_check(&"walls_page" in config.unlocks, "a page's id goes into the run's unlocks when it applies")
+	var run := _make_m5_run()
+	run.souls = 5
+	_check(run.check_action(BUILD, Vector2i(0, 0), &"lantern") == RunState.LOCKED_TEXT, "locked buildings can't be built")
+	_check(run.known_spells().size() == 2 and not run.is_unlocked(&"wither_page"), "locked spells aren't known")
+	run.apply_upgrade(_page(&"lantern_page", {}, {}))
+	run.apply_upgrade(_page(&"wither_page", {}, {}))
+	_check(run.check_action(BUILD, Vector2i(0, 0), &"lantern") == "", "a Tome page unlocks its building")
+	_check(run.known_spells().size() == 3 and run.known_spells()[2].id == &"wither", "and its spell, in spell-bar order")
+	var ghoul := _undead_type(&"ghoul", {&"souls": 1, &"any_bones": 1}, &"", true)
+	ghoul.unlock_id = &"ghoul_page"
+	run.undead_types[&"ghoul"] = ghoul
+	run.materials[&"orc_bones"] = 3
+	_check(run.check_action(SUMMON, Vector2i(1, 1), &"ghoul") == RunState.LOCKED_TEXT, "locked undead can't be summoned")
+	var risen := _undead_type(&"risen", {&"souls": 1}, &"")
+	risen.summonable = false
+	run.undead_types[&"risen"] = risen
+	_check(run.check_action(SUMMON, Vector2i(1, 1), &"risen") != "", "spell-only undead can't be summoned")
+
+
+func _test_m5_buildings() -> void:
+	var run := _make_m5_run()
+	run.energy = 1000
+	run.materials[&"wood"] = 9
+	run.materials[&"metal"] = 3
+	run.materials[&"orc_bones"] = 4
+	var mouth := run.field.road_mouths()[0]
+	_check(mouth == Vector2i(3, 0), "the north road meets the field at (3, 0)")
+	_check(run.check_action(BUILD, mouth, &"fence").contains("road"), "can't block a road where it meets the field")
+	_check(run.check_action(BUILD, mouth, &"trap") == "", "a trap can go on a road: troops walk over it")
+	for c in [Vector2i(2, 0), Vector2i(4, 0), Vector2i(2, 1)]:
+		run.perform_action(BUILD, c, &"fence")
+	_check(run.field.get_tile(Vector2i(2, 0)).blocks_movement(), "fences block movement")
+	_check(run.check_action(BUILD, Vector2i(3, 1), &"fence").contains("wall the roads off"), "can't wall a road off from the others")
+	_check(run.check_action(BUILD, Vector2i(4, 1), &"fence") == "", "a fence that leaves a way through is fine")
+	var trap_tile := Vector2i(5, 5)
+	run.perform_action(BUILD, trap_tile, &"trap")
+	var tile := run.field.get_tile(trap_tile)
+	_check(tile.state == T.STRUCTURE and not tile.blocks_movement(), "traps don't block movement")
+	_check(run.materials[&"orc_bones"] == 2 and run.materials[&"metal"] == 2, "buildings can cost bones as well as materials")
+	_check(run.field.roads_stay_connected(Vector2i(-1, -1)), "the roads are still connected")
+
+
+func _test_upkeep() -> void:
+	var run := _make_m5_run()
+	run.apply_upgrade(_page(&"lantern_page", {}, {}))
+	run.energy = 1000
+	run.souls = 1
+	run.materials[&"orc_bones"] = 2
+	run.perform_action(BUILD, Vector2i(0, 0), &"lantern")
+	run.perform_action(BUILD, Vector2i(6, 0), &"ossuary")
+	var lantern := run.field.get_tile(Vector2i(0, 0))
+	var ossuary := run.field.get_tile(Vector2i(6, 0))
+	_check(run.souls == 0 and lantern.state == T.STRUCTURE and ossuary.state == T.STRUCTURE, "the Lantern costs a soul to build, the Ossuary bones")
+	_check(run.control_limit() == 5, "an active Ossuary raises the control limit by 2")
+	_check(run.soul_lanterns().size() == 1, "an active Spirit Lantern harvests souls")
+	run.souls = 1
+	var result := _pass_season(run)
+	_check(result.upkeep.paid == 1 and run.souls == 0, "upkeep is paid every season, oldest building first")
+	_check(not lantern.dormant and ossuary.dormant, "a building Ned can't pay for goes dormant")
+	_check(run.control_limit() == 3, "a dormant Ossuary gives no extra control")
+	_check(is_equal_approx(ossuary.hp, 90.0), "a dormant building crumbles 10%% of its max HP each season (hp %.1f)" % ossuary.hp)
+	_check(ossuary.state_name().contains("dormant"), "a dormant building says so")
+	run.souls = 3
+	result = _pass_season(run)
+	_check(not ossuary.dormant and result.upkeep.woke.size() == 1 and run.souls == 0, "paying again wakes it up")
+	ossuary.hp = 5.0
+	run.souls = 1
+	result = _pass_season(run)
+	_check(ossuary.state == T.WILD and "Ossuary" in result.upkeep.collapsed, "a neglected building falls apart")
+	_check(run.soul_lanterns().size() == 1 and not lantern.dormant, "the paid Lantern keeps working")
+
+
+func _test_renovations() -> void:
+	var run := _make_m5_run()
+	var house := run.field.house_coords
+	run.config.house_max_hp = 200.0
+	run.house_hp = 200.0
+	run.energy = 1000
+	run.souls = 10
+	run.materials[&"orc_bones"] = 10
+	_check(run.check_action(BUILD, house, &"fence").contains("Bone Renovations"), "the house only takes Bone Renovations")
+	_check(run.check_action(BUILD, Vector2i(0, 0), &"beams").contains("house"), "renovations go onto the house")
+	_check(run.check_action(BUILD, house, &"shingles") != "", "renovations are built in order")
+	_check(run.perform_action(BUILD, house, &"beams") == "" and run.renovation_stage == 1, "Bone Beams go onto the house")
+	_check(run.souls == 9 and run.materials[&"orc_bones"] == 8, "a renovation costs souls and bones")
+	_check(run.check_action(BUILD, house, &"beams") != "", "a stage can't be built twice")
+	run.house_hp = 190.0
+	run.souls = 5
+	var result := _pass_season(run)
+	_check(run.house_hp == 200.0 and run.souls == 4 and result.house_repair.souls == 1, "after a wave the bones repair the house for souls")
+	result = _pass_season(run)
+	_check(result.house_repair.souls == 0 and run.souls == 4, "a house at full health takes no souls")
+	run.perform_action(BUILD, house, &"shingles")  # 30 HP for 3 souls: 10 HP per soul.
+	run.house_hp = 185.0
+	_pass_season(run)
+	_check(run.house_hp == 200.0 and run.souls == 2, "auto-repair never spends more souls than it needs (souls %d)" % run.souls)
+	run.house_hp = 100.0
+	run.souls = 1
+	_pass_season(run)
+	_check(run.house_hp == 110.0 and run.souls == 0, "with too few souls it repairs what it can (hp %.0f)" % run.house_hp)
+	_pass_season(run)
+	_check(run.house_hp == 110.0, "with no souls the repair is skipped")
+	_check(run.check_action(BUILD, house, &"walls") == RunState.LOCKED_TEXT, "later stages need their Tome page")
+	run.apply_upgrade(_page(&"walls_page", {}, {}))
+	run.perform_action(BUILD, house, &"walls")
+	_check(run.config.house_max_hp == 250.0 and run.house_hp == 160.0, "a renovation can raise the house's max HP")
+	# Each stage counts as an undead the armies see: two of orc bones, one with no bones at all.
+	var pair: Array[StringName] = [&"humans", &"orcs"]
+	run.next_wave_factions = pair
+	run.start_wave()
+	_check(is_equal_approx(run.current_wave.undead_seen[&"humans"], 6.0), "each Bone Renovation counts as a visible undead (Humans saw %.1f)" % run.current_wave.undead_seen[&"humans"])
+	_check(is_equal_approx(run.current_wave.undead_seen[&"orcs"], 1.5), "the Orcs mind it least (saw %.1f)" % run.current_wave.undead_seen[&"orcs"])
+	run.resolve_wave()
+
+
+func _test_ghoul() -> void:
+	var run := _make_m5_run()
+	var ghoul := _undead_type(&"ghoul", {&"souls": 1}, &"", true)
+	ghoul.tills_per_season = 0
+	ghoul.harvests_per_season = 1
+	run.undead_types[&"ghoul"] = ghoul
+	run.souls = 1
+	run.perform_action(SUMMON, Vector2i(0, 6), &"ghoul")
+	var ripe := run.field.get_tile(Vector2i(1, 6))
+	ripe.till(20.0)
+	ripe.plant(run.crops[&"potato"])
+	ripe.stage = 2
+	ripe.state = T.MATURE
+	run.drop_loot(Vector2i(0, 4), &"elf_bones", 2)
+	var result := _pass_season(run)
+	_check(result.gathered.size() == 1 and result.gathered[0] == Vector2i(1, 6), "a Ghoul Gatherer harvests the nearest ripe crop")
+	_check(run.harvested.get(&"potato", 0) == 1 and ripe.state == T.TILLED, "the crop goes into Ned's stores and the soil stays tilled")
+	result = _pass_season(run)
+	_check(result.gathered.size() == 1 and run.materials.get(&"elf_bones", 0) == 2, "with nothing ripe it gathers loot instead")
+	result = _pass_season(run)
+	_check(result.gathered.is_empty(), "and with nothing to gather it rests")
+
+
+func _test_tradesmen_and_citizens() -> void:
+	var run := _make_world_run()
+	for faction: FactionData in run.factions.values():
+		faction.tradesman = _unit(StringName(String(faction.id) + "_trader"), 0.0)
+		faction.citizen = _unit(StringName(String(faction.id) + "_citizen"), 0.0)
+	run.config.tradesman_chance = 1.0
+	run.config.second_tradesman_strength = 1000.0
+	run.config.citizens_min = 2
+	run.config.citizens_max = 2
+	run.start_wave()  # Humans vs Orcs.
+	var tradesmen: Array = run.current_wave.tradesmen
+	_check(tradesmen.size() == 2, "each fighting faction sends a tradesman (got %d)" % tradesmen.size())
+	for entry: Dictionary in tradesmen:
+		_check(entry.home in [&"humans", &"orcs"] and entry.destination in [&"elves", &"dwarves"], "tradesmen head for a third faction's road (%s)" % [entry])
+	_check(run.current_wave.citizens.size() == 2, "citizens cross the field too")
+	for entry: Dictionary in run.current_wave.citizens:
+		_check(entry.home != entry.destination, "citizens head for another faction's road")
+	var l := run.ledger
+	var humans_before: float = l.strength[&"humans"]
+	var elves_before: float = l.strength[&"elves"]
+	var rep_before := l.reputation(&"humans", &"elves")
+	run.trade_arrived(&"humans", &"elves")
+	_check(is_equal_approx(l.strength[&"humans"], humans_before + 6.0) and is_equal_approx(l.strength[&"elves"], elves_before + 6.0),
+		"a tradesman who gets through adds strength to both towns")
+	_check(is_equal_approx(l.reputation(&"humans", &"elves"), rep_before + 4.0) and is_equal_approx(l.reputation(&"elves", &"humans"), -6.0),
+		"and the two towns like each other more")
+	var ned_rep := l.reputation(&"elves", FactionLedger.NED)
+	_check(run.civilian_died(&"elves", true, false) == 0.0 and l.reputation(&"elves", FactionLedger.NED) == ned_rep,
+		"a bystander killed by the armies isn't held against Ned")
+	_check(run.civilian_died(&"elves", true, true) == 15.0 and is_equal_approx(l.reputation(&"elves", FactionLedger.NED), ned_rep - 15.0),
+		"Ned's side killing a tradesman costs a lot of reputation")
+	run.civilian_died(&"elves", false, true)
+	_check(is_equal_approx(l.reputation(&"elves", FactionLedger.NED), ned_rep - 27.0), "and so does a citizen")
+	var goods := run.tradesman_goods(&"humans")
+	var count := 0
+	for item_id in goods:
+		count += goods[item_id]
+	_check(count == 2 and not goods.has(&"human_cloth"), "a weak town's tradesman carries 2 common materials")
+	l.strength[&"humans"] = 95.0
+	goods = run.tradesman_goods(&"humans")
+	_check(goods.has(&"human_cloth"), "a strong town's tradesman carries its specialty, whatever Ned's reputation")
+	for item_id in goods:
+		_check(item_id in [&"metal", &"wood", &"human_cloth"], "tradesman goods come from his own town (%s)" % item_id)
+	run.resolve_wave()
+	var humans_now: float = l.strength[&"humans"]
+	run.trade_arrived(&"humans", &"elves")
+	_check(l.strength[&"humans"] == humans_now, "trade only happens during a wave")
+
+
+func _test_smart_pairing() -> void:
+	var run := _make_world_run()
+	var l := run.ledger
+	_check(is_equal_approx(l.pair_weight(&"humans", &"orcs"), 3.0), "rivals at -40 weigh 3 (1 + 40/20)")
+	l.record_wave([&"humans", &"orcs"])
+	_check(is_equal_approx(l.pair_weight(&"humans", &"orcs"), 3.0 * 0.4), "last wave's matchup is less likely to repeat")
+	_check(is_equal_approx(l.pair_weight(&"humans", &"elves"), 1.5), "other pairs are untouched after one wave")
+	l.record_wave([&"humans", &"elves"])
+	_check(is_equal_approx(l.pair_weight(&"humans", &"dwarves"), 1.5 * 0.25), "a faction that fought two waves in a row gets a rest")
+	_check(is_equal_approx(l.pair_weight(&"orcs", &"dwarves"), 1.5), "factions that sat out aren't tired")
+	var ids: Array[StringName] = [&"humans", &"elves", &"orcs", &"dwarves"]
+	for a in ids:
+		for b in ids:
+			if a != b and not (a in [&"humans", &"orcs"] and b in [&"humans", &"orcs"]):
+				l.set_reputation(a, b, 60.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var only_war := true
+	for i in 50:
+		var pair := l.pick_wave_pair(rng)
+		if not (&"humans" in pair and &"orcs" in pair):
+			only_war = false
+	_check(only_war, "factions at peace with each other don't get picked to fight")
+	l.set_reputation(&"humans", &"orcs", 60.0)
+	l.set_reputation(&"orcs", &"humans", 60.0)
+	_check(l.pick_wave_pair(rng).size() == 2, "if everyone is at peace, some pair still meets")
+	run.start_wave()
+	_check(l.wave_history.size() == 3, "every wave's matchup goes into the history")
+
+
+func _test_spells_core() -> void:
+	var run := _make_m5_run()
+	_check(run.check_spell(&"fear").contains("battle"), "spells are for waves only")
+	run.start_wave()
+	_check(run.check_spell(&"wither") == RunState.LOCKED_TEXT, "unknown spells can't be cast")
+	_check(run.cast_spell(&"fear") == "" and run.mana == 15.0, "casting a spell spends its mana")
+	_check(run.check_spell(&"bone_wall").contains("mana"), "not enough mana, no spell")
+	_check(run.check_bone_wall(run.field.house_coords) != "", "no Bone Wall on the house")
+	_check(run.check_bone_wall(Vector2i(3, 0)).contains("road"), "no Bone Wall where a road comes in")
+	var c := Vector2i(2, 4)
+	var crop_tile := run.field.get_tile(c)
+	crop_tile.plant(run.crops[&"potato"])
+	_check(run.raise_bone_wall(c) == "" and crop_tile.blocks_movement() and crop_tile.state == T.SOWN, "a Bone Wall blocks its tile and keeps the crop under it")
+	_check(run.check_bone_wall(c) != "", "one wall per tile")
+	run.drop_loot(Vector2i(1, 1), &"orc_bones", 2)
+	_check(run.take_loot(Vector2i(1, 1), &"orc_bones", 5) == 2 and not run.field.get_tile(Vector2i(1, 1)).has_loot(),
+		"a raised or exploded corpse takes its bones off the tile")
+	run.resolve_wave()
+	_check(not crop_tile.bone_wall and not crop_tile.blocks_movement(), "Bone Walls crumble when the wave ends")
+
+
+func _test_shipped_m5_data() -> void:
+	var spell_list := SpellData.load_all()
+	_check(spell_list.size() == 5, "all 5 spells load (got %d)" % spell_list.size())
+	var tome := UpgradeNode.load_all(UpgradeNode.TOME_DIRECTORY)
+	var known := 0
+	var orders := {}
+	for spell in spell_list:
+		_check(spell.mana_cost > 0 and spell.display_name != "" and spell.description != "", "spell %s has a cost and a description" % spell.id)
+		_check(not orders.has(spell.order), "spell %s has its own place on the bar" % spell.id)
+		orders[spell.order] = true
+		if spell.unlock_id == &"":
+			known += 1
+	_check(known == 2, "Fear and Raise Corpse are known from the start")
+	var unlocks := _content_unlock_ids()
+	for unlock_id in unlocks:
+		_check(tome.has(unlock_id), "%s is taught by a real Tome page (%s)" % [unlocks[unlock_id], unlock_id])
+	for faction in FactionData.load_all():
+		_check(faction.tradesman != null and faction.citizen != null, "%s have tradesmen and citizens" % faction.id)
+		if faction.tradesman != null and faction.citizen != null:
+			_check(faction.tradesman.bone_item == faction.kin_bones and faction.tradesman.max_hp > 0, "%s tradesmen leave their own race's bones" % faction.id)
+			_check(faction.citizen.soul_value > faction.troop.soul_value, "%s citizens' souls are worth more (GDD §10.5)" % faction.id)
+	var risen_found := false
+	for undead_type in UndeadData.load_all():
+		if undead_type.id == &"risen_corpse":
+			risen_found = not undead_type.summonable
+	_check(risen_found, "the Risen Corpse exists for its spell and can't be summoned")
+	var base := load("res://data/game_config.tres") as GameConfig
+	var no_pages: Dictionary[StringName, UpgradeNode] = {}
+	var fresh := RunState.new(base.duplicate(true), CropDatabase.load_all(), FactionData.load_all(), 1,
+		UndeadData.load_all(), BuildingData.load_all(), no_pages, spell_list)
+	_check(fresh.known_spells().size() == 2, "a new Ned knows two spells")
+	var full := base.duplicate(true) as GameConfig
+	for page: UpgradeNode in tome.values():
+		page.apply_to(full)
+	var veteran := RunState.new(full, CropDatabase.load_all(), FactionData.load_all(), 1,
+		UndeadData.load_all(), BuildingData.load_all(), no_pages, spell_list)
+	_check(veteran.known_spells().size() == 5, "a full Tome teaches every spell")
+	_check(base.unlocks.is_empty(), "writing pages never changes the shared config file")
+
+
+## A run with the shipped content, as a new Ned would start it.
+func _make_shipped_run() -> RunState:
+	var base := load("res://data/game_config.tres") as GameConfig
+	var no_pages: Dictionary[StringName, UpgradeNode] = {}
+	return _must_exist(RunState.new(base.duplicate(true), CropDatabase.load_all(), FactionData.load_all(), 7,
+		UndeadData.load_all(), BuildingData.load_all(), no_pages, SpellData.load_all()))
+
+
+func _test_obstacles() -> void:
+	var run := _make_shipped_run()
+	var last := run.field.size - 1
+	var boulders := 0
+	var logs := 0
+	for tile in run.field.all_tiles():
+		if tile.state == T.STRUCTURE and tile.building.obstacle:
+			if tile.building.id == &"boulder":
+				boulders += 1
+			elif tile.building.id == &"fallen_log":
+				logs += 1
+	_check(boulders == 4 and logs == 8, "a new field has a boulder in each corner and a log beside each (%d, %d)" % [boulders, logs])
+	for corner in [Vector2i(0, 0), Vector2i(last, 0), Vector2i(0, last), Vector2i(last, last)]:
+		_check(run.field.get_tile(corner).building.id == &"boulder", "boulder on corner %s" % corner)
+	for side in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(last - 1, 0), Vector2i(last, 1),
+			Vector2i(0, last - 1), Vector2i(1, last), Vector2i(last - 1, last), Vector2i(last, last - 1)]:
+		_check(run.field.get_tile(side).building.id == &"fallen_log", "log beside a corner at %s" % side)
+	for mouth in run.field.road_mouths():
+		_check(not run.field.get_tile(mouth).blocks_movement(), "road mouth %s stays open" % mouth)
+	_check(run.field.get_tile(Vector2i(0, 0)).blocks_movement(), "a boulder blocks its tile like a building")
+	var nav := FieldNav.new(run.field)
+	_check(nav.is_tile_blocked(Vector2i(0, 0)) and nav.is_tile_blocked(Vector2i(1, 0)), "units walk around boulders and logs")
+	_check(not nav.find_path(nav.ingress_point(Vector2i(0, -1)), nav.ingress_point(Vector2i(1, 0))).is_empty(),
+		"the roads stay connected with every obstacle in place")
+
+	# Obstacles are in the way, never on offer.
+	var log_at := Vector2i(1, 0)
+	_check(run.check_action(A.TILL, log_at) != "", "Ned can't till under a log")
+	_check(run.check_action(A.BUILD, Vector2i(2, 2), &"boulder") != "", "boulders can't be built")
+	_check(run.check_action(A.BUILD, Vector2i(2, 2), &"fallen_log") != "", "logs can't be built")
+	_check(run.check_action(A.HARVEST, log_at) != "", "there's nothing to harvest from a log")
+
+	# Clearing: the Repair action hacks at it. Only energy, no materials.
+	run.materials.clear()
+	var changes := [0]
+	run.buildings_changed.connect(func() -> void: changes[0] += 1)
+	var log_tile := run.field.get_tile(log_at)
+	var log_hp := log_tile.max_hp
+	_check(run.check_action(A.REPAIR, log_at) == "", "Ned can clear a log with no materials")
+	_check(run.perform_action(A.REPAIR, log_at) == "" and log_tile.hp == log_hp - run.config.obstacle_clear_damage,
+		"each Clear knocks %d HP off the log" % roundi(run.config.obstacle_clear_damage))
+	_check(run.energy == run.max_energy - run.action_cost(A.REPAIR), "clearing costs the Repair action's energy")
+	_check(log_tile.state == T.STRUCTURE and changes[0] == 0, "one Clear isn't enough for a log")
+	_check(run.perform_action(A.REPAIR, log_at) == "", "a second Clear")
+	_check(log_tile.state == T.WILD and log_tile.building == null and changes[0] == 1, "two Clears break a log and free the tile")
+	_check(log_tile.loot.get(&"wood", 0) == 2, "a broken log leaves 2 wood on the tile")
+	_pass_season(run)
+	_check(run.perform_action(A.HARVEST, log_at) == "" and run.materials.get(&"wood", 0) == 2, "Ned harvests the wood")
+	_check(run.check_action(A.TILL, log_at) == "", "the cleared tile can be tilled")
+
+	# A boulder takes 4 Clears; a battle can break it too.
+	var boulder_tile := run.field.get_tile(Vector2i(0, 0))
+	var clears := ceili(boulder_tile.max_hp / run.config.obstacle_clear_damage)
+	_check(clears == 4, "a boulder takes 4 Clears (got %d)" % clears)
+	run.damage_structure(Vector2i(last, last), 9999.0)
+	var smashed := run.field.get_tile(Vector2i(last, last))
+	_check(smashed.state == T.WILD and smashed.loot.get(&"stone", 0) == 3, "a boulder broken in battle leaves 3 stone")
+	_check(run.check_action(A.BUILD, Vector2i(last, last), &"fence") == "", "a cleared corner can be built on")
+
+	# Nothing in the code depends on the shipped names: no obstacle data, no obstacles.
+	_check(_make_world_run().field.get_tile(Vector2i(0, 0)).state == T.WILD, "a run without obstacle data has open corners")
+
+
+func _test_troop_goods() -> void:
+	var run := _make_world_run()
+	var seen := {}
+	var all_single := true
+	var gold_amounts := {}
+	var gold_drops := 0
+	for i in 400:
+		var goods := run.troop_goods(&"humans")
+		all_single = all_single and goods.size() == 1
+		for item_id in goods:
+			seen[item_id] = true
+			if item_id == RunState.GOLD_LOOT:
+				gold_amounts[goods[item_id]] = true
+				gold_drops += 1
+			else:
+				all_single = all_single and goods[item_id] == 1
+	_check(all_single, "a troop drops exactly %d pick: one item, or one purse of gold" % run.config.troop_goods_drop)
+	_check(seen.size() == 4 and seen.has(&"metal") and seen.has(&"wood") and seen.has(&"potato") and seen.has(RunState.GOLD_LOOT),
+		"human troops drop their town's materials, seeds or gold (got %s)" % [seen.keys()])
+	_check(gold_amounts.keys().all(func(n: int) -> bool: return n >= 1 and n <= 3) and gold_amounts.size() == 3,
+		"a purse holds 1-3 gold (got %s)" % [gold_amounts.keys()])
+	_check(gold_drops > 60 and gold_drops < 150, "gold is as likely as any one item: ~1 in 4 for humans (got %d of 400)" % gold_drops)
+	_check(not seen.has(&"human_cloth"), "troops never drop the specialty")
+	var orc_seen := {}
+	for i in 100:
+		for item_id in run.troop_goods(&"orcs"):
+			orc_seen[item_id] = true
+	_check(orc_seen.keys().all(func(id: StringName) -> bool: return id in [&"stone", &"thatch", RunState.GOLD_LOOT]),
+		"a town that sells no seeds drops only materials or gold")
+	run.config.troop_gold_max = 0
+	var no_gold := true
+	for i in 100:
+		no_gold = no_gold and not run.troop_goods(&"humans").has(RunState.GOLD_LOOT)
+	_check(no_gold, "troop_gold_max 0 turns gold drops off")
+	run.config.troop_gold_max = 3
+	_check(run.troop_goods(&"nobody").is_empty(), "unknown factions drop nothing")
+	run.config.troop_goods_drop = 0
+	_check(run.troop_goods(&"humans").is_empty(), "troop_goods_drop 0 turns drops off")
+
+	# Seeds lying on a tile go into Ned's seed bag, not his materials.
+	var at := Vector2i(1, 1)
+	var potatoes: int = run.seeds.get(&"potato", 0)
+	run.drop_loot(at, &"potato", 2)
+	run.drop_loot(at, &"wood", 1)
+	run.drop_loot(at, RunState.GOLD_LOOT, 3)
+	var gold_before := run.gold
+	_check(run.loot_name(&"potato") == "Potato seeds" and run.loot_name(&"wood") == "Wood" and run.loot_name(RunState.GOLD_LOOT) == "Gold",
+		"loot names say which are seeds and gold")
+	_check(run.perform_action(A.HARVEST, at) == "", "Ned harvests the dropped goods")
+	_check(run.seeds.get(&"potato", 0) == potatoes + 2 and not run.materials.has(&"potato"), "dropped seeds go to the seed bag")
+	_check(run.materials.get(&"wood", 0) == 1, "dropped materials go to materials")
+	_check(run.gold == gold_before + 3 and not run.materials.has(RunState.GOLD_LOOT), "dropped gold goes into Ned's purse")
+
+
+func _test_field_repair_cost() -> void:
+	var run := _make_world_run()
+	var field_at := Vector2i(2, 4)
+	run.field.get_tile(field_at).till(40.0)
+	run.field.get_tile(field_at).hp = 10.0
+	var house := run.field.house_coords
+	run.house_hp = 300.0
+	run.materials[&"wood"] = 10
+	run.field.get_tile(Vector2i(1, 1)).build(run.buildings[&"crypt"])
+	_check(run.action_cost(A.REPAIR, field_at) == run.action_cost(A.TILL), "repairing a field costs the same as tilling")
+	run.config.till_cost -= 5  # Quick Hoe.
+	_check(run.action_cost(A.REPAIR, field_at) == 5, "cheaper tilling makes field repairs cheaper (got %d)" % run.action_cost(A.REPAIR, field_at))
+	_check(run.action_cost(A.REPAIR, house) == 10 and run.action_cost(A.REPAIR, Vector2i(1, 1)) == 10,
+		"house and building repairs keep the normal repair cost")
+	_check(run.action_cost(A.REPAIR) == 10, "with no tile, Repair costs the normal amount")
+	_check(run.perform_action(A.REPAIR, field_at) == "" and run.energy == run.max_energy - 5, "a field repair spends the cheaper cost")
+	run.energy = 5
+	_check(run.check_action(A.REPAIR, house) != "", "5 energy isn't enough to patch the house")
+	run.field.get_tile(field_at).hp = 10.0
+	_check(run.check_action(A.REPAIR, field_at) == "", "...but it is enough to repair a field")
+	var hoe: UpgradeNode = load("res://data/almanac/quick_hoe.tres")
+	_check(hoe.effects.has(&"till_cost") and hoe.effect_text.contains("repairing fields"), "Quick Hoe says it helps field repairs too")
+
+
+func _test_build_site() -> void:
+	var run := _make_world_run()
+	run.materials.clear()
+	var open := Vector2i(1, 1)
+	_check(run.check_action(A.BUILD, open, &"crypt") != "", "Ned can't afford the Crypt")
+	_check(run.check_build_site(open) == "", "the Build menu still opens on open ground so Ned can see the costs")
+	_check(run.check_build_site(run.field.house_coords) == "", "the Build menu opens on the house (renovations)")
+	run.energy = 0
+	_check(run.check_build_site(open) == "", "even a tired Ned can look at the Build menu")
+	run.energy = run.max_energy
+	run.field.get_tile(Vector2i(2, 4)).till(40.0)
+	_check(run.check_build_site(Vector2i(2, 4)) == "", "tilled but empty soil can be built on")
+	run.field.get_tile(Vector2i(2, 4)).plant(run.crops[&"potato"])
+	_check(run.check_build_site(Vector2i(2, 4)) != "", "not on a growing crop")
+	run.field.get_tile(Vector2i(5, 5)).build(run.buildings[&"crypt"])
+	_check(run.check_build_site(Vector2i(5, 5)) != "", "not on a building")
+	_check(run.check_build_site(Vector2i(-1, 0)) != "", "not off the field")
+	run.start_wave()
+	_check(run.check_build_site(open) != "", "not during a wave")
+
+
+func _test_house_thorns() -> void:
+	var run := _make_shipped_run()
+	_check(run.house_thorns() == 0.0, "a plain house has no thorns")
+	var last := 0.0
+	var expected: Array[float] = [2.0, 3.0, 4.0, 6.0]
+	for stage in range(1, 5):
+		run.renovation_stage = stage
+		var thorns := run.house_thorns()
+		_check(thorns == expected[stage - 1], "Bone Renovations stage %d: %d thorns damage (got %.1f)" % [stage, roundi(expected[stage - 1]), thorns])
+		_check(thorns > last, "each renovation stage bites harder")
+		_check(run.current_renovation().description.contains("Thorns"), "stage %d's description mentions its thorns" % stage)
+		last = thorns

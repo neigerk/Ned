@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeNode" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_node.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"quick_hoe"
+display_name = "Quick Hoe"
+chapter = "Elbow Grease"
+effect_text = "Tilling and repairing fields cost 5 less energy."
+flavor_text = "Sharpen the hoe. Then sharpen it again."
+grid_position = Vector2(1, 0)
+requires = Array[StringName]([])
+cost = Dictionary[StringName, int]({&"carrot": 2})
+effects = Dictionary[StringName, float]({&"till_cost": -5.0})

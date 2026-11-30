@@ -5,7 +5,7 @@ extends RefCounted
 ## Worked tiles (tilled soil, growing and ripe crops) have hit points. Troops wear them down, and at
 ## 0 HP the tile reverts to wild ground, losing any crop on it.
 
-enum State { WILD, TILLED, SOWN, MATURE, HOUSE }
+enum State { WILD, TILLED, SOWN, MATURE, HOUSE, STRUCTURE }
 
 const STATE_NAMES := {
 	State.WILD: "Wild Ground",
@@ -13,17 +13,26 @@ const STATE_NAMES := {
 	State.SOWN: "Growing Crop",
 	State.MATURE: "Ripe Crop",
 	State.HOUSE: "Ned's House",
+	State.STRUCTURE: "Structure",
 }
 
 var coords: Vector2i
 var state: State = State.WILD
 var crop: CropData = null
+## The building standing here (state STRUCTURE).
+var building: BuildingData = null
+## Unpaid soul upkeep: a dormant building does nothing and crumbles each season (GDD §10.5).
+var dormant := false
+## Order buildings were put up in; upkeep is paid oldest first.
+var built_order := 0
+## A Bone Wall spell stands here (blocks movement for a while, protects whatever is underneath).
+var bone_wall := false
 ## Waves survived since sowing. Mature once stage == crop.growth_stages.
 var stage: int = 0
 ## Durability of the tilled soil or the crop on it. Unused on wild ground and the house.
 var hp: float = 0.0
 var max_hp: float = 0.0
-## Things lying on the tile, independent of the crop: item id -> count (bones, later goods).
+## Things lying on the tile, independent of the crop: item id -> count (bones, tradesmen's goods).
 var loot: Dictionary[StringName, int] = {}
 
 
@@ -39,10 +48,34 @@ func till(soil_hp: float) -> void:
 	state = State.TILLED
 
 
-func plant(crop_data: CropData) -> void:
+func build(building_data: BuildingData, order := 0) -> void:
+	crop = null
+	stage = 0
+	building = building_data
+	hp = building_data.max_hp
+	max_hp = hp
+	dormant = false
+	built_order = order
+	state = State.STRUCTURE
+
+
+## Tiles units can't walk through: the house, most buildings, and Bone Walls.
+func blocks_movement() -> bool:
+	if bone_wall or state == State.HOUSE:
+		return true
+	return state == State.STRUCTURE and building != null and building.blocks_movement
+
+
+## A building that's standing and paid up (or needs no upkeep).
+func has_active_building() -> bool:
+	return state == State.STRUCTURE and building != null and not dormant
+
+
+## `hp_multiplier` comes from upgrades that toughen crops.
+func plant(crop_data: CropData, hp_multiplier: float = 1.0) -> void:
 	crop = crop_data
 	stage = 0
-	hp = float(crop_data.max_hp)
+	hp = crop_data.max_hp * hp_multiplier
 	max_hp = hp
 	state = State.SOWN
 
@@ -59,9 +92,11 @@ func grow() -> bool:
 	return false
 
 
-## Trampled flat: back to wild ground. Loot stays where it lies.
+## Trampled flat (or a building knocked down): back to wild ground. Loot stays where it lies.
 func revert_to_wild() -> void:
 	crop = null
+	building = null
+	dormant = false
 	stage = 0
 	hp = 0.0
 	max_hp = 0.0
@@ -96,4 +131,6 @@ func health() -> float:
 
 
 func state_name() -> String:
+	if state == State.STRUCTURE and building != null:
+		return building.display_name + (" (dormant)" if dormant else "")
 	return STATE_NAMES[state]

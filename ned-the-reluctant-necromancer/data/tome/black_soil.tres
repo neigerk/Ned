@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeNode" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_node.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"black_soil"
+display_name = "Black Soil"
+chapter = "III. The Black Soil"
+effect_text = "Crops have +25% HP."
+flavor_text = "Fertilized with things best left unmentioned."
+grid_position = Vector2(2, 0)
+requires = Array[StringName]([])
+cost = Dictionary[StringName, int]({&"soul_ink": 4})
+effects = Dictionary[StringName, float]({&"crop_hp_multiplier": 0.25})

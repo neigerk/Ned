@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeNode" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_node.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"ossuary_walls"
+display_name = "Ossuary Walls"
+chapter = "I. The Mortal Coil"
+effect_text = "Teaches the third Bone Renovation: Ossuary Walls (+40 HP after each wave for 3 souls)."
+flavor_text = "If the house is going to be made of bones anyway, it might as well be load-bearing."
+grid_position = Vector2(0, 2)
+requires = Array[StringName]([&"tireless_flesh"])
+cost = Dictionary[StringName, int]({&"soul_ink": 8})
+effects = Dictionary[StringName, float]({})

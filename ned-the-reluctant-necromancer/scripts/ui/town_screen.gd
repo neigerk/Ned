@@ -70,7 +70,7 @@ func open_picker() -> void:
 		button.text = "%s  (%s road)  ·  %s" % [faction.display_name, DIRECTION_NAMES.get(faction.direction, "?"), tier]
 		var reason := _run.can_visit_town(faction.id)
 		button.disabled = reason != ""
-		button.tooltip_text = reason if reason != "" else "Buy, sell, donate and hear rumors. Costs %d energy." % _run.config.town_cost
+		button.tooltip_text = reason if reason != "" else "Buy, sell, donate and hear rumors. Costs %d energy." % _run.town_cost()
 		var faction_id := faction.id
 		button.pressed.connect(func() -> void: town_chosen.emit(faction_id))
 		_faction_buttons.add_child(button)

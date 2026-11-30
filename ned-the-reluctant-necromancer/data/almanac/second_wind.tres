@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeNode" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_node.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"second_wind"
+display_name = "Second Wind"
+chapter = "Elbow Grease"
+effect_text = "+10 energy every season (one more action)."
+flavor_text = "Ned has learned to nap standing up."
+grid_position = Vector2(1, 2)
+requires = Array[StringName]([&"seed_drill", &"light_pack"])
+cost = Dictionary[StringName, int]({&"pumpkin": 2, &"stonecap": 2})
+effects = Dictionary[StringName, float]({&"max_energy": 10.0})

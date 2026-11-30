@@ -5,6 +5,15 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/tile_popup.tscn" id="3_popup"]
 [ext_resource type="PackedScene" path="res://scenes/ui/town_screen.tscn" id="4_town"]
 [ext_resource type="PackedScene" path="res://scenes/ui/factions_panel.tscn" id="5_factions"]
+[ext_resource type="PackedScene" path="res://scenes/ui/undead_panel.tscn" id="6_undead"]
+[ext_resource type="PackedScene" path="res://scenes/ui/upgrade_web_screen.tscn" id="7_web"]
+
+[sub_resource type="StyleBoxFlat" id="Style_mana_fill"]
+bg_color = Color(0.55, 0.35, 0.95, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
 
 [sub_resource type="StyleBoxFlat" id="Style_ned_fill"]
 bg_color = Color(0.85, 0.3, 0.25, 1)
@@ -116,10 +125,35 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "500 / 500"
 
+[node name="ManaName" type="Label" parent="Root/StatusPanel/VBox/Bars"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Mana"
+
+[node name="ManaBar" type="ProgressBar" parent="Root/StatusPanel/VBox/Bars"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/fill = SubResource("Style_mana_fill")
+show_percentage = false
+
+[node name="ManaValue" type="Label" parent="Root/StatusPanel/VBox/Bars"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "0 / 30"
+
 [node name="GoldLabel" type="Label" parent="Root/StatusPanel/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Gold: 0"
+
+[node name="NecroLabel" type="Label" parent="Root/StatusPanel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.65, 1, 1)
+text = "Souls: 0   Undead: 0 / 3"
 
 [node name="RumorLabel" type="Label" parent="Root/StatusPanel/VBox"]
 unique_name_in_owner = true
@@ -205,12 +239,6 @@ layout_mode = 2
 focus_mode = 0
 text = "Sow (10)"
 
-[node name="OptionPicker" type="OptionButton" parent="Root/ActionPanel/VBox/Actions"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(190, 0)
-layout_mode = 2
-focus_mode = 0
-
 [node name="HarvestButton" type="Button" parent="Root/ActionPanel/VBox/Actions"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -222,6 +250,49 @@ unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 text = "Repair (10)"
+
+[node name="BuildButton" type="Button" parent="Root/ActionPanel/VBox/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Build... (10)"
+
+[node name="SummonButton" type="Button" parent="Root/ActionPanel/VBox/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.82, 0.7, 1, 1)
+text = "Summon... (10)"
+
+[node name="SpellPanel" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -16.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="VBox" type="VBoxContainer" parent="Root/SpellPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SpellHint" type="Label" parent="Root/SpellPanel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.7, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "Spells: press a number to cast at the cursor, or click one and then the field."
+
+[node name="SpellButtons" type="HBoxContainer" parent="Root/SpellPanel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
 
 [node name="SideButtons" type="VBoxContainer" parent="Root"]
 layout_mode = 1
@@ -237,6 +308,30 @@ offset_bottom = -16.0
 grow_horizontal = 0
 grow_vertical = 0
 theme_override_constants/separation = 8
+
+[node name="BookButtons" type="HBoxContainer" parent="Root/SideButtons"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="AlmanacButton" type="Button" parent="Root/SideButtons/BookButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Almanac (L)"
+
+[node name="TomeButton" type="Button" parent="Root/SideButtons/BookButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Tome (K)"
+
+[node name="UndeadButton" type="Button" parent="Root/SideButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Undead (U)"
 
 [node name="FactionsButton" type="Button" parent="Root/SideButtons"]
 unique_name_in_owner = true
@@ -274,12 +369,18 @@ theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 13
 text = "WASD / Arrows: move Ned
 Left-click: select tile   Right-click: walk
-1 Till   2 Sow   3 Harvest   4 Repair
-T: town   F: factions   Esc: deselect
+1 Till  2 Sow  3 Harvest  4 Repair  5 Build  6 Summon
+T: town   U: undead   F: factions   Esc: deselect / menu
+L: Almanac   K: Tome
+Wave: Space shout   1-5 spells (at cursor)   Q fear
 Enter: End Season   Tab: speed   P: pause"
 horizontal_alignment = 2
 
 [node name="FactionsPanel" parent="Root" instance=ExtResource("5_factions")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="UndeadPanel" parent="Root" instance=ExtResource("6_undead")]
 unique_name_in_owner = true
 layout_mode = 1
 
@@ -389,13 +490,24 @@ theme_override_colors/font_color = Color(0.7, 0.66, 0.58, 1)
 horizontal_alignment = 1
 autowrap_mode = 3
 
+[node name="RunOverInk" type="Label" parent="Root/RunOver/Panel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(460, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.7, 1, 1)
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+autowrap_mode = 3
+
 [node name="RunOverHint" type="Label" parent="Root/RunOver/Panel/VBox"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(460, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.7, 0.66, 0.58, 1)
 theme_override_font_sizes/font_size = 13
-text = "(The Tome will remember what Ned learned... once it exists. Milestone 4.)"
+text = "His body forgets when he dies, but the book remembers."
 horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="RetryButton" type="Button" parent="Root/RunOver/Panel/VBox"]
 unique_name_in_owner = true
@@ -403,4 +515,81 @@ custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 20
-text = "Try Again"
+text = "Open the Tome"
+
+[node name="WebScreen" parent="Root" instance=ExtResource("7_web")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="PauseMenu" type="Control" parent="Root"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="Root/PauseMenu"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="Panel" type="PanelContainer" parent="Root/PauseMenu"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="Root/PauseMenu/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="PauseTitle" type="Label" parent="Root/PauseMenu/Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 36
+text = "Paused"
+horizontal_alignment = 1
+
+[node name="ResumeButton" type="Button" parent="Root/PauseMenu/Panel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 46)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 20
+text = "Resume"
+
+[node name="MainMenuButton" type="Button" parent="Root/PauseMenu/Panel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 46)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 20
+text = "Main Menu"
+
+[node name="QuitButton" type="Button" parent="Root/PauseMenu/Panel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 46)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 20
+text = "Quit Game"
+
+[node name="PauseNote" type="Label" parent="Root/PauseMenu/Panel/VBox"]
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.66, 0.58, 1)
+theme_override_font_sizes/font_size = 13
+text = "Only the Tome is saved. Leaving now loses this life, and its Soul Ink isn't banked."
+horizontal_alignment = 1
+autowrap_mode = 3
